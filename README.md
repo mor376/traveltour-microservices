@@ -51,15 +51,15 @@ cd backend/tour-service
 ```powershell
 cd backend/booking-service
 Copy-Item .env.example .env
-# Cập nhật SQLSERVER_USERNAME và SQLSERVER_PASSWORD trong .env theo SQL Server của bạn
 .\mvnw.cmd spring-boot:run
 ```
 
 ## 6. Cơ sở dữ liệu
 - Tour Service sử dụng MySQL.
 - Booking Service sử dụng Microsoft SQL Server.
-- Booking Service dùng SQL Authentication; cấu hình tài khoản cục bộ trong `backend/booking-service/.env`.
-- File `.env` không được đưa lên Git. Bật SQL Server Authentication và tạo database `traveltour_booking_db` trước khi chạy service.
+- Booking Service dùng Windows Authentication; tài khoản Windows đang chạy ứng dụng phải được cấp quyền trên database `traveltour_booking_db` (bao gồm quyền tạo/cập nhật bảng).
+- Lệnh Maven tự tải SQL Server authentication DLL x64 cần thiết. Khi chạy bằng cách khác từ thư mục gốc, JVM cần `-Djava.library.path=backend\booking-service\target\native`.
+- File `.env` không được đưa lên Git. Tạo database `traveltour_booking_db` trong SQL Server trước khi chạy service.
 
 ## 7. REST API (Lab 02)
 
