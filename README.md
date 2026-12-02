@@ -50,12 +50,16 @@ cd backend/tour-service
 ### Chạy Booking Service
 ```powershell
 cd backend/booking-service
+Copy-Item .env.example .env
+# Cập nhật SQLSERVER_USERNAME và SQLSERVER_PASSWORD trong .env theo SQL Server của bạn
 .\mvnw.cmd spring-boot:run
 ```
 
 ## 6. Cơ sở dữ liệu
 - Tour Service sử dụng MySQL.
 - Booking Service sử dụng Microsoft SQL Server.
+- Booking Service dùng SQL Authentication; cấu hình tài khoản cục bộ trong `backend/booking-service/.env`.
+- File `.env` không được đưa lên Git. Bật SQL Server Authentication và tạo database `traveltour_booking_db` trước khi chạy service.
 
 ## 7. REST API (Lab 02)
 
