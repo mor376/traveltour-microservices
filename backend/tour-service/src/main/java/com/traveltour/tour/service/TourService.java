@@ -1,12 +1,15 @@
 package com.traveltour.tour.service;
 
+import com.traveltour.tour.dto.TourRequest;
+import com.traveltour.tour.dto.TourResponse;
 import com.traveltour.tour.entity.Tour;
+import com.traveltour.tour.exception.InsufficientSeatsException;
+import com.traveltour.tour.exception.InvalidTourException;
+import com.traveltour.tour.exception.ResourceNotFoundException;
 import com.traveltour.tour.repository.TourRepository;
 import java.util.List;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @Transactional
@@ -19,36 +22,71 @@ public class TourService {
     }
 
     @Transactional(readOnly = true)
-    public List<Tour> getAll() {
-        return repository.findAll();
+    public List<TourResponse> getAll() {
+        return repository.findAll().stream()
+                .map(TourResponse::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)
-    public Tour getById(Long id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Tour not found"));
+    public TourResponse getById(Long id) {
+        return TourResponse.from(findById(id));
     }
 
-    public Tour create(Tour tour) {
-        tour.setId(null);
-        return repository.save(tour);
+    public TourResponse create(TourRequest request) {
+        validateDateRange(request);
+        Tour tour = new Tour();
+        apply(request, tour);
+        return TourResponse.from(repository.save(tour));
     }
 
-    public Tour update(Long id, Tour updatedTour) {
-        Tour tour = getById(id);
-        tour.setName(updatedTour.getName());
-        tour.setDestination(updatedTour.getDestination());
-        tour.setDescription(updatedTour.getDescription());
-        tour.setDurationDays(updatedTour.getDurationDays());
-        tour.setPrice(updatedTour.getPrice());
-        tour.setAvailableSeats(updatedTour.getAvailableSeats());
-        tour.setStartDate(updatedTour.getStartDate());
-        tour.setEndDate(updatedTour.getEndDate());
-        return repository.save(tour);
+    public TourResponse update(Long id, TourRequest request) {
+        validateDateRange(request);
+        Tour tour = findById(id);
+        apply(request, tour);
+        return TourResponse.from(repository.save(tour));
+    }
+
+    public TourResponse reserveSeats(Long id, int participantCount) {
+        int updatedRows = repository.reserveSeats(id, participantCount);
+        if (updatedRows == 0) {
+            if (!repository.existsById(id)) {
+                throw new ResourceNotFoundException("Tour not found: " + id);
+            }
+            throw new InsufficientSeatsException("Not enough available seats for tour: " + id);
+        }
+        return TourResponse.from(findById(id));
+    }
+
+    public void releaseSeats(Long id, int participantCount) {
+        if (repository.releaseSeats(id, participantCount) == 0) {
+            throw new ResourceNotFoundException("Tour not found: " + id);
+        }
     }
 
     public void delete(Long id) {
-        Tour tour = getById(id);
-        repository.delete(tour);
+        repository.delete(findById(id));
+    }
+
+    private Tour findById(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Tour not found: " + id));
+    }
+
+    private void apply(TourRequest request, Tour tour) {
+        tour.setName(request.name());
+        tour.setDestination(request.destination());
+        tour.setDescription(request.description());
+        tour.setDurationDays(request.durationDays());
+        tour.setPrice(request.price());
+        tour.setAvailableSeats(request.availableSeats());
+        tour.setStartDate(request.startDate());
+        tour.setEndDate(request.endDate());
+    }
+
+    private void validateDateRange(TourRequest request) {
+        if (request.endDate().isBefore(request.startDate())) {
+            throw new InvalidTourException("Tour end date must be on or after the start date");
+        }
     }
 }

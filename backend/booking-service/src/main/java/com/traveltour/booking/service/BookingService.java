@@ -1,7 +1,14 @@
 package com.traveltour.booking.service;
 
+import com.traveltour.booking.client.TourClient;
+import com.traveltour.booking.client.dto.TourResponse;
+import com.traveltour.booking.dto.BookingCreateRequest;
+import com.traveltour.booking.dto.BookingResponse;
+import com.traveltour.booking.dto.BookingUpdateRequest;
 import com.traveltour.booking.entity.Booking;
+import com.traveltour.booking.exception.BookingValidationException;
 import com.traveltour.booking.repository.BookingRepository;
+import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -13,42 +20,98 @@ import org.springframework.web.server.ResponseStatusException;
 public class BookingService {
 
     private final BookingRepository repository;
+    private final TourClient tourClient;
 
-    public BookingService(BookingRepository repository) {
+    public BookingService(BookingRepository repository, TourClient tourClient) {
         this.repository = repository;
+        this.tourClient = tourClient;
     }
 
     @Transactional(readOnly = true)
-    public List<Booking> getAll() {
-        return repository.findAll();
+    public List<BookingResponse> getAll() {
+        return repository.findAll().stream()
+                .map(BookingResponse::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)
-    public Booking getById(Long id) {
+    public List<BookingResponse> getByCustomerEmail(String email) {
+        if (email == null || email.isBlank()) {
+            throw new BookingValidationException("Customer email is required");
+        }
+        return repository.findByCustomerEmailIgnoreCase(email.trim()).stream()
+                .map(BookingResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public BookingResponse getById(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found"));
+                .map(BookingResponse::from)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found: " + id));
     }
 
-    public Booking create(Booking booking) {
-        booking.setId(null);
-        return repository.save(booking);
+    public BookingResponse create(BookingCreateRequest request) {
+        TourResponse tour = tourClient.reserveSeats(request.tourId(), request.participantCount());
+        if (request.travelDate().isBefore(tour.startDate()) || request.travelDate().isAfter(tour.endDate())) {
+            tourClient.releaseSeats(request.tourId(), request.participantCount());
+            throw new BookingValidationException("Travel date must be within the tour dates");
+        }
+
+        Booking booking = new Booking();
+        booking.setTourId(request.tourId());
+        booking.setCustomerName(request.customerName());
+        booking.setCustomerEmail(request.customerEmail());
+        booking.setCustomerPhone(request.customerPhone());
+        booking.setParticipantCount(request.participantCount());
+        booking.setTravelDate(request.travelDate());
+        booking.setTotalPrice(tour.price().multiply(BigDecimal.valueOf(request.participantCount())));
+        booking.setStatus("PENDING");
+        try {
+            return BookingResponse.from(repository.saveAndFlush(booking));
+        } catch (RuntimeException persistenceFailure) {
+            try {
+                tourClient.releaseSeats(request.tourId(), request.participantCount());
+            } catch (RuntimeException releaseFailure) {
+                persistenceFailure.addSuppressed(releaseFailure);
+            }
+            throw persistenceFailure;
+        }
     }
 
-    public Booking update(Long id, Booking updatedBooking) {
-        Booking booking = getById(id);
-        booking.setTourId(updatedBooking.getTourId());
-        booking.setCustomerName(updatedBooking.getCustomerName());
-        booking.setCustomerEmail(updatedBooking.getCustomerEmail());
-        booking.setCustomerPhone(updatedBooking.getCustomerPhone());
-        booking.setParticipantCount(updatedBooking.getParticipantCount());
-        booking.setTravelDate(updatedBooking.getTravelDate());
-        booking.setTotalPrice(updatedBooking.getTotalPrice());
-        booking.setStatus(updatedBooking.getStatus());
-        return repository.save(booking);
+    public BookingResponse update(Long id, BookingUpdateRequest request) {
+        Booking booking = findById(id);
+        TourResponse tour = tourClient.getTour(booking.getTourId());
+        if (request.travelDate().isBefore(tour.startDate()) || request.travelDate().isAfter(tour.endDate())) {
+            throw new BookingValidationException("Travel date must be within the tour dates");
+        }
+
+        booking.setCustomerName(request.customerName());
+        booking.setCustomerEmail(request.customerEmail());
+        booking.setCustomerPhone(request.customerPhone());
+        booking.setTravelDate(request.travelDate());
+        booking.setTotalPrice(tour.price().multiply(BigDecimal.valueOf(booking.getParticipantCount())));
+        return BookingResponse.from(repository.save(booking));
     }
 
     public void delete(Long id) {
-        Booking booking = getById(id);
-        repository.delete(booking);
+        Booking booking = findById(id);
+        tourClient.releaseSeats(booking.getTourId(), booking.getParticipantCount());
+        try {
+            repository.delete(booking);
+            repository.flush();
+        } catch (RuntimeException persistenceFailure) {
+            try {
+                tourClient.reserveSeats(booking.getTourId(), booking.getParticipantCount());
+            } catch (RuntimeException reservationFailure) {
+                persistenceFailure.addSuppressed(reservationFailure);
+            }
+            throw persistenceFailure;
+        }
+    }
+
+    private Booking findById(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found: " + id));
     }
 }

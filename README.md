@@ -61,20 +61,23 @@ Copy-Item .env.example .env
 - Lệnh Maven tự tải SQL Server authentication DLL x64 cần thiết. Khi chạy bằng cách khác từ thư mục gốc, JVM cần `-Djava.library.path=backend\booking-service\target\native`.
 - File `.env` không được đưa lên Git. Tạo database `traveltour_booking_db` trong SQL Server trước khi chạy service.
 
-## 7. REST API (Lab 02)
+## 7. REST API (Lab 02 & 03)
 
 Mỗi service cung cấp CRUD JSON độc lập:
 
 | Service | Base URL | Endpoints |
 |---|---|---|
 | Tour Service | `http://localhost:8081` | `GET/POST /api/tours`, `GET/PUT/DELETE /api/tours/{id}` |
-| Booking Service | `http://localhost:8082` | `GET/POST /api/bookings`, `GET/PUT/DELETE /api/bookings/{id}` |
+| Booking Service | `http://localhost:8082` | `GET/POST /api/bookings`, `GET /api/bookings?email=...`, `GET/PUT/DELETE /api/bookings/{id}` |
 
 - `POST` trả về `201 Created`.
 - `GET` và `PUT` trả về `200 OK`.
 - `DELETE` trả về `204 No Content`.
 - ID không tồn tại trả về `404 Not Found`; dữ liệu không hợp lệ trả về `400 Bad Request`.
-- `Booking.tourId` là mã tham chiếu tới Tour Service, không phải khóa ngoại giữa hai cơ sở dữ liệu. Việc xác thực liên service sẽ được bổ sung ở Lab 03.
+- Booking Service xác thực Tour qua RestClient. Khi tạo booking, service kiểm tra ngày đi, giữ chỗ và tính tổng tiền từ giá Tour; nếu lưu booking thất bại, service hoàn lại số ghế đã giữ.
+- Khi xóa booking, số ghế được trả lại cho Tour Service. API cập nhật booking chỉ nhận thông tin khách và ngày đi; mã tour, số người, trạng thái và tổng tiền do hệ thống quản lý để bảo toàn số ghế.
+- Client tra cứu booking bằng `GET /api/bookings?email=...`; Admin dùng `GET /api/bookings` để quản lý danh sách.
+- `Booking.tourId` là mã tham chiếu tới Tour Service, không phải khóa ngoại giữa hai cơ sở dữ liệu.
 
 Ví dụ body tạo tour:
 
@@ -100,10 +103,37 @@ Ví dụ body tạo booking:
   "customerEmail": "a@example.com",
   "customerPhone": "0900000000",
   "participantCount": 2,
-  "travelDate": "2026-12-20",
-  "totalPrice": 5000000.00,
-  "status": "PENDING"
+  "travelDate": "2026-12-20"
 }
 ```
 
-Có thể kiểm thử các endpoint trên bằng Postman, lần lượt gửi `POST`, `GET`, `PUT` và `DELETE` tới từng service. Việc khởi động ứng dụng cần database tương ứng đang hoạt động và được cấu hình trong `application.properties`.
+## 8. Frontend (Lab 03)
+
+Frontend React/Vite dùng chung cho Client và Admin, chạy tại `http://localhost:5173`:
+
+```powershell
+cd frontend
+npm.cmd install
+npm.cmd run dev
+```
+
+- Client: `/client` — xem tour, đặt tour, và tra cứu booking theo email đã nhập.
+- Admin: `/admin` — CRUD tour, cập nhật thông tin khách/ngày đi và xóa booking (tự động trả ghế).
+- Có thể cấu hình URL backend bằng cách sao chép `.env.example` thành `.env` trong thư mục `frontend`.
+- Cả hai backend cho phép CORS từ `http://localhost:5173`.
+
+Kiểm tra frontend và backend:
+
+```powershell
+cd frontend
+npm.cmd test
+npm.cmd run build
+
+cd ..\backend\tour-service
+.\mvnw.cmd test
+
+cd ..\booking-service
+.\mvnw.cmd test
+```
+
+Việc khởi động ứng dụng cần database tương ứng đang hoạt động và được cấu hình trong `application.properties`.

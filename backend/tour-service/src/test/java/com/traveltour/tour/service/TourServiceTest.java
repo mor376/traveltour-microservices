@@ -3,11 +3,20 @@ package com.traveltour.tour.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
+import com.traveltour.tour.dto.TourRequest;
+import com.traveltour.tour.dto.TourResponse;
 import com.traveltour.tour.entity.Tour;
+import com.traveltour.tour.exception.InsufficientSeatsException;
+import com.traveltour.tour.exception.InvalidTourException;
+import com.traveltour.tour.exception.ResourceNotFoundException;
 import com.traveltour.tour.repository.TourRepository;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,8 +24,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class TourServiceTest {
@@ -28,26 +35,75 @@ class TourServiceTest {
     private TourService service;
 
     @Test
-    void createIgnoresClientSuppliedId() {
-        Tour tour = new Tour();
-        tour.setId(42L);
-        when(repository.save(tour)).thenReturn(tour);
+    void createMapsRequestToEntity() {
+        TourRequest request = new TourRequest(
+                "Da Lat Weekend", "Da Lat", "Tour description",
+                3, new BigDecimal("125.00"), 10,
+                LocalDate.of(2027, 1, 15), LocalDate.of(2027, 1, 17));
+        when(repository.save(any(Tour.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        service.create(tour);
+        service.create(request);
 
         ArgumentCaptor<Tour> captor = ArgumentCaptor.forClass(Tour.class);
         verify(repository).save(captor.capture());
         assertNull(captor.getValue().getId());
+        assertEquals("Da Lat Weekend", captor.getValue().getName());
+    }
+
+    @Test
+    void createRejectsEndDateBeforeStartDate() {
+        TourRequest request = new TourRequest(
+                "Da Lat Weekend", "Da Lat", "Tour description",
+                3, new BigDecimal("125.00"), 10,
+                LocalDate.of(2027, 1, 17), LocalDate.of(2027, 1, 15));
+
+        assertThrows(InvalidTourException.class, () -> service.create(request));
+
+        verify(repository, never()).save(any(Tour.class));
     }
 
     @Test
     void getByIdReturnsNotFoundWhenTourDoesNotExist() {
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        ResourceNotFoundException exception = assertThrows(
+                ResourceNotFoundException.class,
                 () -> service.getById(99L));
 
-        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        assertEquals("Tour not found: 99", exception.getMessage());
+    }
+
+    @Test
+    void reserveSeatsReturnsUpdatedTourWhenSeatsAreAvailable() {
+        Tour tour = new Tour();
+        tour.setId(7L);
+        tour.setName("Da Lat Weekend");
+        tour.setDestination("Da Lat");
+        tour.setPrice(new BigDecimal("125.00"));
+        tour.setAvailableSeats(3);
+        tour.setStartDate(LocalDate.of(2027, 1, 15));
+        tour.setEndDate(LocalDate.of(2027, 1, 17));
+        when(repository.reserveSeats(7L, 2)).thenReturn(1);
+        when(repository.findById(7L)).thenReturn(Optional.of(tour));
+
+        TourResponse response = service.reserveSeats(7L, 2);
+
+        verify(repository).reserveSeats(7L, 2);
+        assertEquals(7L, response.id());
+        assertEquals(3, response.availableSeats());
+    }
+
+    @Test
+    void reserveSeatsRejectsWhenCapacityIsInsufficient() {
+        Tour tour = new Tour();
+        tour.setId(7L);
+        when(repository.reserveSeats(7L, 2)).thenReturn(0);
+        when(repository.existsById(7L)).thenReturn(true);
+
+        InsufficientSeatsException exception = assertThrows(
+                InsufficientSeatsException.class,
+                () -> service.reserveSeats(7L, 2));
+
+        assertEquals("Not enough available seats for tour: 7", exception.getMessage());
     }
 }

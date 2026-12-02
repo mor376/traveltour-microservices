@@ -1,6 +1,8 @@
 package com.traveltour.tour.controller;
 
-import com.traveltour.tour.entity.Tour;
+import com.traveltour.tour.dto.SeatReservationRequest;
+import com.traveltour.tour.dto.TourRequest;
+import com.traveltour.tour.dto.TourResponse;
 import com.traveltour.tour.service.TourService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -26,23 +28,38 @@ public class TourController {
     }
 
     @GetMapping
-    public List<Tour> getAll() {
+    public List<TourResponse> getAll() {
         return service.getAll();
     }
 
     @GetMapping("/{id}")
-    public Tour getById(@PathVariable Long id) {
+    public TourResponse getById(@PathVariable Long id) {
         return service.getById(id);
     }
 
     @PostMapping
-    public ResponseEntity<Tour> create(@Valid @RequestBody Tour tour) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(tour));
+    public ResponseEntity<TourResponse> create(@Valid @RequestBody TourRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
     }
 
     @PutMapping("/{id}")
-    public Tour update(@PathVariable Long id, @Valid @RequestBody Tour tour) {
-        return service.update(id, tour);
+    public TourResponse update(@PathVariable Long id, @Valid @RequestBody TourRequest request) {
+        return service.update(id, request);
+    }
+
+    @PostMapping("/{id}/reservations")
+    public TourResponse reserveSeats(
+            @PathVariable Long id,
+            @Valid @RequestBody SeatReservationRequest request) {
+        return service.reserveSeats(id, request.participantCount());
+    }
+
+    @PostMapping("/{id}/reservations/release")
+    public ResponseEntity<Void> releaseSeats(
+            @PathVariable Long id,
+            @Valid @RequestBody SeatReservationRequest request) {
+        service.releaseSeats(id, request.participantCount());
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{id}")
