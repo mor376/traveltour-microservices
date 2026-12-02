@@ -56,3 +56,50 @@ cd backend/booking-service
 ## 6. Cơ sở dữ liệu
 - Tour Service sử dụng MySQL.
 - Booking Service sử dụng Microsoft SQL Server.
+
+## 7. REST API (Lab 02)
+
+Mỗi service cung cấp CRUD JSON độc lập:
+
+| Service | Base URL | Endpoints |
+|---|---|---|
+| Tour Service | `http://localhost:8081` | `GET/POST /api/tours`, `GET/PUT/DELETE /api/tours/{id}` |
+| Booking Service | `http://localhost:8082` | `GET/POST /api/bookings`, `GET/PUT/DELETE /api/bookings/{id}` |
+
+- `POST` trả về `201 Created`.
+- `GET` và `PUT` trả về `200 OK`.
+- `DELETE` trả về `204 No Content`.
+- ID không tồn tại trả về `404 Not Found`; dữ liệu không hợp lệ trả về `400 Bad Request`.
+- `Booking.tourId` là mã tham chiếu tới Tour Service, không phải khóa ngoại giữa hai cơ sở dữ liệu. Việc xác thực liên service sẽ được bổ sung ở Lab 03.
+
+Ví dụ body tạo tour:
+
+```json
+{
+  "name": "Da Lat Discovery",
+  "destination": "Da Lat",
+  "description": "Three-day highland tour",
+  "durationDays": 3,
+  "price": 2500000.00,
+  "availableSeats": 20,
+  "startDate": "2026-12-20",
+  "endDate": "2026-12-22"
+}
+```
+
+Ví dụ body tạo booking:
+
+```json
+{
+  "tourId": 1,
+  "customerName": "Nguyen Van A",
+  "customerEmail": "a@example.com",
+  "customerPhone": "0900000000",
+  "participantCount": 2,
+  "travelDate": "2026-12-20",
+  "totalPrice": 5000000.00,
+  "status": "PENDING"
+}
+```
+
+Có thể kiểm thử các endpoint trên bằng Postman, lần lượt gửi `POST`, `GET`, `PUT` và `DELETE` tới từng service. Việc khởi động ứng dụng cần database tương ứng đang hoạt động và được cấu hình trong `application.properties`.
