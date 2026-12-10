@@ -122,6 +122,28 @@ npm.cmd run dev
 - Có thể cấu hình URL backend bằng cách sao chép `.env.example` thành `.env` trong thư mục `frontend`.
 - Cả hai backend cho phép CORS từ `http://localhost:5173`.
 
+## 9. RabbitMQ và xử lý bất đồng bộ (Lab 04)
+
+Cài Erlang/OTP và RabbitMQ Server trên Windows, bật RabbitMQ Management Plugin và khởi động RabbitMQ trước khi chạy hai backend. Mặc định hai service kết nối tới `localhost:5672`; trang quản trị là `http://localhost:15672` (tài khoản mặc định `guest`/`guest`).
+
+- Booking Service minh họa xử lý đồng bộ `POST /api/demo/order/synchronous`, `@Async` tại `POST /api/demo/order/async`, và gửi xác nhận qua RabbitMQ tại `POST /api/demo/order`.
+- `POST /api/demo/message` nhận nội dung String; `POST /api/demo/email` nhận JSON có `recipient`, `subject`, `body`.
+- Khi tạo booking, Booking Service giữ chỗ đồng bộ qua RestClient rồi phát `booking.created` dạng JSON sau khi transaction commit. Tour Service tiêu thụ event, lưu biên nhận idempotent và cho phép kiểm tra tại `GET /api/tours/{tourId}/booking-events`.
+- Queue `booking.email.queue`, `booking.demo.string.queue` và `tour.booking.created.queue` được khai báo durable. Consumer mặc định chạy tuần tự với prefetch 1.
+- Có thể cấu hình host/port/user/password bằng `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD`. Để tạm dừng consumers khi kiểm tra message tồn đọng, chạy service với `RABBITMQ_LISTENER_AUTO_STARTUP=false`; đặt `true` hoặc bỏ biến để bật lại.
+
+Ví dụ gửi email JSON:
+
+```json
+{
+  "recipient": "customer@example.com",
+  "subject": "TravelTour order confirmation",
+  "body": "Your order has been received."
+}
+```
+
+Sau khi dừng consumers, gửi message qua các endpoint demo; queue durable sẽ giữ message để xử lý khi consumers hoạt động lại.
+
 Kiểm tra frontend và backend:
 
 ```powershell

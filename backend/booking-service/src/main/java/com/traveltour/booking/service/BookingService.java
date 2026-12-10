@@ -7,9 +7,13 @@ import com.traveltour.booking.dto.BookingResponse;
 import com.traveltour.booking.dto.BookingUpdateRequest;
 import com.traveltour.booking.entity.Booking;
 import com.traveltour.booking.exception.BookingValidationException;
+import com.traveltour.booking.messaging.dto.BookingCreatedMessage;
 import com.traveltour.booking.repository.BookingRepository;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,10 +25,15 @@ public class BookingService {
 
     private final BookingRepository repository;
     private final TourClient tourClient;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public BookingService(BookingRepository repository, TourClient tourClient) {
+    public BookingService(
+            BookingRepository repository,
+            TourClient tourClient,
+            ApplicationEventPublisher eventPublisher) {
         this.repository = repository;
         this.tourClient = tourClient;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -67,8 +76,9 @@ public class BookingService {
         booking.setTravelDate(request.travelDate());
         booking.setTotalPrice(tour.price().multiply(BigDecimal.valueOf(request.participantCount())));
         booking.setStatus("PENDING");
+        Booking savedBooking;
         try {
-            return BookingResponse.from(repository.saveAndFlush(booking));
+            savedBooking = repository.saveAndFlush(booking);
         } catch (RuntimeException persistenceFailure) {
             try {
                 tourClient.releaseSeats(request.tourId(), request.participantCount());
@@ -77,6 +87,15 @@ public class BookingService {
             }
             throw persistenceFailure;
         }
+        eventPublisher.publishEvent(new BookingCreatedMessage(
+                UUID.randomUUID(),
+                savedBooking.getId(),
+                savedBooking.getTourId(),
+                savedBooking.getParticipantCount(),
+                savedBooking.getTravelDate(),
+                savedBooking.getTotalPrice(),
+                Instant.now()));
+        return BookingResponse.from(savedBooking);
     }
 
     public BookingResponse update(Long id, BookingUpdateRequest request) {

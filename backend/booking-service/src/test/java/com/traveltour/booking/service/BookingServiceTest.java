@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.never;
 
 import com.traveltour.booking.client.TourClient;
+import com.traveltour.booking.messaging.dto.BookingCreatedMessage;
 import com.traveltour.booking.exception.BookingValidationException;
 import com.traveltour.booking.dto.BookingCreateRequest;
 import com.traveltour.booking.dto.BookingResponse;
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.context.ApplicationEventPublisher;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -36,6 +38,9 @@ class BookingServiceTest {
 
     @Mock
     private TourClient tourClient;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private BookingService service;
@@ -59,6 +64,7 @@ class BookingServiceTest {
         BookingResponse response = service.create(request);
 
         verify(tourClient).reserveSeats(7L, 2);
+        verify(eventPublisher).publishEvent(any(BookingCreatedMessage.class));
         assertEquals(42L, response.id());
         assertEquals(new BigDecimal("250.00"), response.totalPrice());
         assertEquals("PENDING", response.status());
@@ -142,6 +148,7 @@ class BookingServiceTest {
         assertThrows(IllegalStateException.class, () -> service.create(request));
 
         verify(tourClient).releaseSeats(7L, 2);
+        verify(eventPublisher, never()).publishEvent(any(BookingCreatedMessage.class));
     }
 
     private Booking existingBooking() {
