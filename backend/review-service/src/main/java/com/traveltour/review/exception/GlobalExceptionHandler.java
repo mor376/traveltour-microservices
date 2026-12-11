@@ -25,7 +25,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ApiErrorResponse> handleMalformedRequest() {
+    public ResponseEntity<ApiErrorResponse> handleMalformedRequest(HttpMessageNotReadableException exception) {
+        LOGGER.warn("Malformed review request body", exception);
         return ResponseEntity.badRequest()
                 .body(new ApiErrorResponse(HttpStatus.BAD_REQUEST.value(), "Malformed request body"));
     }

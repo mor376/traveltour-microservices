@@ -58,6 +58,10 @@ public class Tour {
     @Column(length = 2000)
     private String description;
 
+    @Size(max = 10000)
+    @Column(columnDefinition = "TEXT")
+    private String itinerary;
+
     @NotNull
     @Min(1)
     @Column(nullable = false)
@@ -160,6 +164,14 @@ public class Tour {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getItinerary() {
+        return itinerary;
+    }
+
+    public void setItinerary(String itinerary) {
+        this.itinerary = itinerary;
     }
 
     public Integer getDurationDays() {

@@ -2,6 +2,7 @@ package com.traveltour.review.controller;
 
 import com.traveltour.review.dto.ReviewRequest;
 import com.traveltour.review.dto.ReviewResponse;
+import com.traveltour.review.dto.ReviewModerationRequest;
 import com.traveltour.review.service.ReviewService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -9,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -46,6 +48,11 @@ public class ReviewController {
     @PutMapping("/{id}")
     public ReviewResponse update(@PathVariable Long id, @Valid @RequestBody ReviewRequest request) {
         return service.update(id, request);
+    }
+
+    @PatchMapping("/{id}/moderation")
+    public ReviewResponse moderate(@PathVariable Long id, @Valid @RequestBody ReviewModerationRequest request) {
+        return service.moderate(id, request);
     }
 
     @DeleteMapping("/{id}")

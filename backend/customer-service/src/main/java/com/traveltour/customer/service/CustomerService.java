@@ -56,6 +56,16 @@ public class CustomerService {
         return CustomerResponse.from(customerRepository.save(customer));
     }
 
+    public CustomerResponse upsert(CustomerRequest request) {
+        String email = request.email().trim();
+        Customer customer = customerRepository.findByEmailIgnoreCase(email)
+                .orElseGet(Customer::new);
+        customer.setFullName(request.fullName().trim());
+        customer.setEmail(email);
+        customer.setPhone(request.phone().trim());
+        return CustomerResponse.from(customerRepository.save(customer));
+    }
+
     public CustomerResponse update(Long id, CustomerRequest request) {
         Customer customer = findCustomer(id);
         if (customerRepository.existsByEmailAndIdNot(request.email(), id)) {

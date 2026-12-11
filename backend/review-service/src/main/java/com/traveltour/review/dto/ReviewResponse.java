@@ -12,6 +12,9 @@ public record ReviewResponse(
         String title,
         String comment,
         LocalDateTime createdAt,
+        String status,
+        String adminResponse,
+        boolean reported,
         List<ReviewImageResponse> images) {
     public static ReviewResponse from(Review review) {
         return new ReviewResponse(
@@ -22,6 +25,9 @@ public record ReviewResponse(
                 review.getTitle(),
                 review.getComment(),
                 review.getCreatedAt(),
+                review.getStatus(),
+                review.getAdminResponse(),
+                review.isReported(),
                 review.getImages().stream().map(ReviewImageResponse::from).toList());
     }
 }

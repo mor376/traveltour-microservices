@@ -25,6 +25,10 @@ public class Category {
     @Column(length = 2000)
     private String description;
 
+    @Size(max = 50)
+    @Column(length = 50)
+    private String icon;
+
     @Column(nullable = false)
     private Boolean status = true;
 
@@ -34,6 +38,8 @@ public class Category {
     public void setName(String name) { this.name = name; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+    public String getIcon() { return icon; }
+    public void setIcon(String icon) { this.icon = icon; }
     public Boolean getStatus() { return status; }
     public void setStatus(Boolean status) { this.status = status; }
 }

@@ -44,6 +44,7 @@ public class CategoryController {
         Category category = new Category();
         category.setName(request.name());
         category.setDescription(request.description());
+        category.setIcon(request.icon());
         if (request.status() != null) {
             category.setStatus(request.status());
         }
@@ -56,6 +57,9 @@ public class CategoryController {
         Category category = findById(id);
         category.setName(request.name());
         category.setDescription(request.description());
+        if (request.icon() != null) {
+            category.setIcon(request.icon());
+        }
         if (request.status() != null) {
             category.setStatus(request.status());
         }

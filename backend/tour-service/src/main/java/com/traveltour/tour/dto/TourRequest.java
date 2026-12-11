@@ -14,6 +14,7 @@ public record TourRequest(
         Long categoryId,
         Long destinationId,
         @Size(max = 2000) String description,
+        @Size(max = 10000) String itinerary,
         @NotNull @Min(1) Integer durationDays,
         @NotNull @DecimalMin("0.0") BigDecimal price,
         @NotNull @Min(0) Integer availableSeats,
@@ -30,7 +31,7 @@ public record TourRequest(
             Integer availableSeats,
             LocalDate startDate,
             LocalDate endDate) {
-        this(name, destination, null, null, description, durationDays, price,
+        this(name, destination, null, null, description, null, durationDays, price,
                 availableSeats, startDate, endDate, "ACTIVE");
     }
 }

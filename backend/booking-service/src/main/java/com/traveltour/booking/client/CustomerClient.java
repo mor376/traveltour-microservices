@@ -1,6 +1,7 @@
 package com.traveltour.booking.client;
 
 import com.traveltour.booking.client.dto.CustomerProfileResponse;
+import com.traveltour.booking.client.dto.CustomerProfileRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -33,6 +34,27 @@ public class CustomerClient {
             }
             throw exception;
         }
+        if (customer == null
+                || customer.id() == null
+                || customer.id() <= 0
+                || customer.fullName() == null
+                || customer.fullName().isBlank()
+                || customer.email() == null
+                || !customer.email().equalsIgnoreCase(email.trim())
+                || customer.phone() == null
+                || customer.phone().isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY, "Customer Service returned invalid customer data");
+        }
+        return customer;
+    }
+
+    public CustomerProfileResponse upsert(String fullName, String email, String phone) {
+        CustomerProfileResponse customer = restClient.post()
+                .uri("/api/customers/sync")
+                .body(new CustomerProfileRequest(fullName, email, phone))
+                .retrieve()
+                .body(CustomerProfileResponse.class);
         if (customer == null
                 || customer.id() == null
                 || customer.id() <= 0

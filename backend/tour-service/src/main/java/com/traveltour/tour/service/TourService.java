@@ -82,6 +82,9 @@ public class TourService {
         tour.setCategoryId(request.categoryId());
         tour.setDestinationId(request.destinationId());
         tour.setDescription(request.description());
+        if (request.itinerary() != null) {
+            tour.setItinerary(request.itinerary());
+        }
         tour.setDurationDays(request.durationDays());
         tour.setPrice(request.price());
         tour.setAvailableSeats(request.availableSeats());

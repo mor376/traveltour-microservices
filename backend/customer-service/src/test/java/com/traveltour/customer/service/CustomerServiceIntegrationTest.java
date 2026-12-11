@@ -76,4 +76,19 @@ class CustomerServiceIntegrationTest {
     void validatesCustomerRequestConstraints() {
         assertFalse(validator.validate(new CustomerRequest("", "bad-email", "")).isEmpty());
     }
+
+    @Test
+    void upsertsCustomerByEmailWithoutDuplicatingRecords() {
+        String email = UUID.randomUUID() + "@example.com";
+
+        var created = service.upsert(new CustomerRequest("Original Name", email, "0900000000"));
+        var updated = service.upsert(new CustomerRequest("Updated Name", email.toUpperCase(), "0911111111"));
+
+        assertEquals(created.id(), updated.id());
+        assertEquals("Updated Name", updated.fullName());
+        assertEquals("0911111111", updated.phone());
+        assertEquals(1, service.getAll().stream()
+                .filter(customer -> customer.email().equalsIgnoreCase(email))
+                .count());
+    }
 }

@@ -7,6 +7,8 @@ import com.traveltour.booking.client.dto.TourResponse;
 import com.traveltour.booking.dto.BookingCreateRequest;
 import com.traveltour.booking.dto.BookingResponse;
 import com.traveltour.booking.dto.BookingUpdateRequest;
+import com.traveltour.booking.dto.CustomerSyncResponse;
+import com.traveltour.booking.dto.CustomerProfileUpdateRequest;
 import com.traveltour.booking.entity.Booking;
 import com.traveltour.booking.entity.BookingDetail;
 import com.traveltour.booking.exception.BookingValidationException;
@@ -17,7 +19,9 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
@@ -56,6 +60,56 @@ public class BookingService {
         return repository.findAll().stream()
                 .map(BookingResponse::from)
                 .toList();
+    }
+
+    public CustomerSyncResponse syncCustomers() {
+        Map<String, List<Booking>> bookingsByEmail = new LinkedHashMap<>();
+        for (Booking booking : repository.findAll()) {
+            if (booking.getCustomerEmail() == null || booking.getCustomerEmail().isBlank()) {
+                throw new BookingValidationException("Booking customer email is required for synchronization");
+            }
+            String normalizedEmail = booking.getCustomerEmail().trim().toLowerCase(Locale.ROOT);
+            bookingsByEmail.computeIfAbsent(normalizedEmail, ignored -> new java.util.ArrayList<>())
+                    .add(booking);
+        }
+
+        int bookingsLinked = 0;
+        for (List<Booking> bookings : bookingsByEmail.values()) {
+            Booking representative = bookings.stream()
+                    .max((left, right) -> {
+                        if (left.getBookingDate() == null) return right.getBookingDate() == null ? 0 : -1;
+                        if (right.getBookingDate() == null) return 1;
+                        return left.getBookingDate().compareTo(right.getBookingDate());
+                    })
+                    .orElseThrow();
+            CustomerProfileResponse customer = customerClient.upsert(
+                    representative.getCustomerName(),
+                    representative.getCustomerEmail(),
+                    representative.getCustomerPhone());
+
+            for (Booking booking : bookings) {
+                if (!customer.id().equals(booking.getCustomerId())) {
+                    booking.setCustomerId(customer.id());
+                    bookingsLinked++;
+                }
+            }
+        }
+
+        repository.saveAll(bookingsByEmail.values().stream().flatMap(List::stream).toList());
+        return new CustomerSyncResponse(bookingsByEmail.size(), bookingsLinked);
+    }
+
+    public int syncCustomerProfile(CustomerProfileUpdateRequest request) {
+        List<Booking> bookings = repository.findByCustomerId(request.customerId());
+        for (Booking booking : bookings) {
+            booking.setCustomerName(request.fullName().trim());
+            booking.setCustomerEmail(request.email().trim());
+            booking.setCustomerPhone(request.phone().trim());
+        }
+        if (!bookings.isEmpty()) {
+            repository.saveAll(bookings);
+        }
+        return bookings.size();
     }
 
     @Transactional(readOnly = true)

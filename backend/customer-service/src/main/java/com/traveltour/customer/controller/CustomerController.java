@@ -46,6 +46,11 @@ public class CustomerController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
     }
 
+    @PostMapping("/sync")
+    public CustomerResponse sync(@Valid @RequestBody CustomerRequest request) {
+        return service.upsert(request);
+    }
+
     @PutMapping("/{id}")
     public CustomerResponse update(@PathVariable Long id, @Valid @RequestBody CustomerRequest request) {
         return service.update(id, request);

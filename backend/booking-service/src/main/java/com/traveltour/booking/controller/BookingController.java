@@ -4,6 +4,8 @@ package com.traveltour.booking.controller;
 import com.traveltour.booking.dto.BookingCreateRequest;
 import com.traveltour.booking.dto.BookingResponse;
 import com.traveltour.booking.dto.BookingUpdateRequest;
+import com.traveltour.booking.dto.CustomerSyncResponse;
+import com.traveltour.booking.dto.CustomerProfileUpdateRequest;
 import com.traveltour.booking.service.BookingService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -37,6 +39,17 @@ public class BookingController {
     @GetMapping
     public List<BookingResponse> getAll() {
         return service.getAll();
+    }
+
+    @PostMapping("/sync-customers")
+    public CustomerSyncResponse syncCustomers() {
+        return service.syncCustomers();
+    }
+
+    @PutMapping("/customer-profile")
+    public ResponseEntity<Void> syncCustomerProfile(@Valid @RequestBody CustomerProfileUpdateRequest request) {
+        service.syncCustomerProfile(request);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping(params = "email")

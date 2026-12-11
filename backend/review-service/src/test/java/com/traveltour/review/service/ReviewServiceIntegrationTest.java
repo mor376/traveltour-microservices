@@ -3,9 +3,11 @@ package com.traveltour.review.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.traveltour.review.dto.ReviewImageRequest;
 import com.traveltour.review.dto.ReviewRequest;
+import com.traveltour.review.dto.ReviewModerationRequest;
 import com.traveltour.review.exception.ResourceNotFoundException;
 import com.traveltour.review.repository.ReviewRepository;
 import jakarta.validation.Validator;
@@ -45,5 +47,20 @@ class ReviewServiceIntegrationTest {
     @Test
     void validatesRatingRange() {
         assertFalse(validator.validate(new ReviewRequest(1L, 1L, 6, null, "Invalid rating")).isEmpty());
+    }
+
+    @Test
+    void moderatesReviewAndMarksReportedContent() {
+        var review = service.create(new ReviewRequest(15L, 9L, 2, "Bad experience", "Needs follow-up."));
+
+        var moderated = service.moderate(review.id(), new ReviewModerationRequest(
+                "REJECTED", "The issue has been reviewed and the customer has been contacted.", true));
+
+        assertEquals("REJECTED", moderated.status());
+        assertEquals("The issue has been reviewed and the customer has been contacted.", moderated.adminResponse());
+        assertTrue(moderated.reported());
+        assertEquals("REJECTED", service.getById(review.id()).status());
+
+        service.delete(review.id());
     }
 }

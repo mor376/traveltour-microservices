@@ -3,6 +3,7 @@ package com.traveltour.review.service;
 import com.traveltour.review.dto.ReviewImageRequest;
 import com.traveltour.review.dto.ReviewImageResponse;
 import com.traveltour.review.dto.ReviewRequest;
+import com.traveltour.review.dto.ReviewModerationRequest;
 import com.traveltour.review.dto.ReviewResponse;
 import com.traveltour.review.entity.Review;
 import com.traveltour.review.entity.ReviewImage;
@@ -53,6 +54,14 @@ public class ReviewService {
     public ReviewResponse update(Long id, ReviewRequest request) {
         Review review = findReview(id);
         apply(request, review);
+        return ReviewResponse.from(reviewRepository.save(review));
+    }
+
+    public ReviewResponse moderate(Long id, ReviewModerationRequest request) {
+        Review review = findReview(id);
+        review.setStatus(request.status());
+        review.setAdminResponse(request.adminResponse());
+        review.setReported(request.reported());
         return ReviewResponse.from(reviewRepository.save(review));
     }
 

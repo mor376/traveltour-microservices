@@ -39,6 +39,15 @@ public class Review {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(nullable = false, length = 20)
+    private String status = "PENDING";
+
+    @Column(length = 5000)
+    private String adminResponse;
+
+    @Column(nullable = false)
+    private boolean reported = false;
+
     @OneToMany(mappedBy = "review", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<ReviewImage> images = new ArrayList<>();
 
@@ -46,6 +55,9 @@ public class Review {
     void setCreatedAt() {
         if (createdAt == null) {
             createdAt = LocalDateTime.now();
+        }
+        if (status == null || status.isBlank()) {
+            status = "PENDING";
         }
     }
 
@@ -63,6 +75,12 @@ public class Review {
     public void setComment(String comment) { this.comment = comment; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+    public String getAdminResponse() { return adminResponse; }
+    public void setAdminResponse(String adminResponse) { this.adminResponse = adminResponse; }
+    public boolean isReported() { return reported; }
+    public void setReported(boolean reported) { this.reported = reported; }
     public List<ReviewImage> getImages() { return images; }
     public void setImages(List<ReviewImage> images) { this.images = images; }
 }

@@ -38,9 +38,9 @@ class TourServiceTest {
     @Test
     void createMapsRequestToEntity() {
         TourRequest request = new TourRequest(
-                "Da Lat Weekend", "Da Lat", "Tour description",
+                "Da Lat Weekend", "Da Lat", null, null, "Tour description", "Day 1: Da Lat",
                 3, new BigDecimal("125.00"), 10,
-                LocalDate.of(2027, 1, 15), LocalDate.of(2027, 1, 17));
+                LocalDate.of(2027, 1, 15), LocalDate.of(2027, 1, 17), "ACTIVE");
         when(repository.save(any(Tour.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         service.create(request);
@@ -49,6 +49,24 @@ class TourServiceTest {
         verify(repository).save(captor.capture());
         assertNull(captor.getValue().getId());
         assertEquals("Da Lat Weekend", captor.getValue().getName());
+        assertEquals("Day 1: Da Lat", captor.getValue().getItinerary());
+    }
+
+    @Test
+    void updatePreservesItineraryWhenRequestOmitsIt() {
+        Tour tour = new Tour();
+        tour.setId(7L);
+        tour.setItinerary("Day 1: Da Lat");
+        when(repository.findById(7L)).thenReturn(Optional.of(tour));
+        when(repository.save(any(Tour.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        TourRequest request = new TourRequest(
+                "Da Lat Weekend", "Da Lat", null, null, "Updated description", null,
+                3, new BigDecimal("125.00"), 10,
+                LocalDate.of(2027, 1, 15), LocalDate.of(2027, 1, 17), "ACTIVE");
+
+        TourResponse response = service.update(7L, request);
+
+        assertEquals("Day 1: Da Lat", response.itinerary());
     }
 
     @Test

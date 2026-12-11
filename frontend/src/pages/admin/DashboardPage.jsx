@@ -1,10 +1,13 @@
 import { Fragment as _Fragment } from "react/jsx-runtime";
 import { useEffect, useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { bookingService } from "../../services/bookingService.js";
 import { customerService } from "../../services/customerService.js";
 import { reviewService } from "../../services/reviewService.js";
 import { tourService } from "../../services/tourService.js";
+import CategoryManagementPanel from "./CategoryManagementPanel.jsx";
+import DestinationManagementPanel from "./DestinationManagementPanel.jsx";
+import TourManagementPanel from "./TourManagementPanel.jsx";
 const money = new Intl.NumberFormat("vi-VN", {
   style: "currency",
   currency: "VND",
@@ -16,6 +19,7 @@ const EMPTY_FORM = {
   categoryId: "",
   destinationId: "",
   description: "",
+  itinerary: "",
   durationDays: "1",
   price: "0",
   availableSeats: "1",
@@ -76,7 +80,8 @@ const EMPTY_TOUR_FORM = {
 };
 const EMPTY_CATEGORY_FORM = {
   ...EMPTY_FORM,
-  status: true
+  status: true,
+  icon: "island"
 };
 const EMPTY_DESTINATION_FORM = {
   ...EMPTY_FORM
@@ -85,6 +90,7 @@ export default function DashboardPage() {
   const {
     pathname
   } = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const page = resolvePage(pathname);
   const pageInfo = PAGE_INFO[page];
   const [tours, setTours] = useState([]);
@@ -94,7 +100,7 @@ export default function DashboardPage() {
   const [customers, setCustomers] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(searchParams.get("search") ?? "");
   const [bookingFilter, setBookingFilter] = useState("ALL");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -116,9 +122,9 @@ export default function DashboardPage() {
     reloadData().catch(cause => setError(messageOf(cause))).finally(() => setLoading(false));
   }, []);
   useEffect(() => {
-    setSearch("");
+    setSearch(page === "tours" ? searchParams.get("search") ?? "" : "");
     setBookingFilter("ALL");
-  }, [page]);
+  }, [page, searchParams]);
   const tourById = useMemo(() => new Map(tours.map(tour => [tour.id, tour])), [tours]);
   const categoryById = useMemo(() => new Map(categories.map(category => [category.id, category])), [categories]);
   const destinationById = useMemo(() => new Map(destinations.map(destination => [destination.id, destination])), [destinations]);
@@ -137,20 +143,19 @@ export default function DashboardPage() {
   function refresh() {
     setLoading(true);
     setError("");
-    reloadData().catch(cause => setError(messageOf(cause))).finally(() => setLoading(false));
+    return reloadData().catch(cause => setError(messageOf(cause))).finally(() => setLoading(false));
   }
-  function openCreate() {
-    if (page === "dashboard" || page === "bookings") return;
-    const type = page;
+  function openCreate(type = page) {
+    if (type !== "tours" && type !== "categories" && type !== "destinations") return;
     setError("");
     setNotice("");
     setEditor({
       type,
       record: null
     });
-    setForm(page === "tours" ? {
+    setForm(type === "tours" ? {
       ...EMPTY_TOUR_FORM
-    } : page === "categories" ? {
+    } : type === "categories" ? {
       ...EMPTY_CATEGORY_FORM
     } : {
       ...EMPTY_DESTINATION_FORM
@@ -193,6 +198,27 @@ export default function DashboardPage() {
       });
     }
   }
+  useEffect(() => {
+    if (page !== "tours") return;
+    if (searchParams.get("create") === "1") {
+      openCreate("tours");
+      setSearchParams(current => {
+        current.delete("create");
+        return current;
+      }, { replace: true });
+      return;
+    }
+
+    const editId = Number(searchParams.get("edit"));
+    const tourToEdit = tours.find(tour => tour.id === editId);
+    if (tourToEdit) {
+      openEdit("tours", tourToEdit);
+      setSearchParams(current => {
+        current.delete("edit");
+        return current;
+      }, { replace: true });
+    }
+  }, [page, searchParams, setSearchParams, tours]);
   async function submitForm(event) {
     event.preventDefault();
     if (!editor) return;
@@ -209,6 +235,7 @@ export default function DashboardPage() {
           categoryId: form.categoryId ? Number(form.categoryId) : null,
           destinationId: form.destinationId ? Number(form.destinationId) : null,
           description: form.description.trim(),
+          itinerary: form.itinerary.trim(),
           durationDays: Number(form.durationDays),
           price: Number(form.price),
           availableSeats: Number(form.availableSeats),
@@ -221,7 +248,8 @@ export default function DashboardPage() {
         const payload = {
           name: form.name.trim(),
           description: form.description.trim(),
-          status: Boolean(form.status)
+          status: Boolean(form.status),
+          icon: form.icon ?? null
         };
         if (id !== undefined) await tourService.updateCategory(id, payload);else await tourService.createCategory(payload);
       } else {
@@ -245,7 +273,13 @@ export default function DashboardPage() {
   }
   async function deleteRecord(type, record) {
     const label = type === "tours" ? "tour" : type === "categories" ? "danh mục" : "điểm đến";
-    if (!window.confirm(`Bạn có chắc muốn xóa ${label} "${record.name}"?`)) return;
+    const relatedTourCount = type === "destinations"
+      ? tours.filter(tour => String(tour.destinationId) === String(record.id)).length
+      : 0;
+    const warning = relatedTourCount
+      ? ` Điểm đến này đang được ${relatedTourCount} tour tham chiếu.`
+      : "";
+    if (!window.confirm(`Bạn có chắc muốn xóa ${label} "${record.name}"?${warning}`)) return;
     setError("");
     setNotice("");
     try {
@@ -290,6 +324,101 @@ export default function DashboardPage() {
       setError(messageOf(cause));
     }
   }
+  if (page === "tours") {
+    return (
+      <div className="admin-content admin-tour-content">
+        {(error || notice) && (
+          <div className={`admin-toast ${error ? "is-error" : "is-success"}`} role={error ? "alert" : "status"}>
+            <span>{error || notice}</span>
+            <button type="button" onClick={() => { setError(""); setNotice(""); }} aria-label="Đóng thông báo">×</button>
+          </div>
+        )}
+        <TourManagementPanel
+          tours={filteredTours}
+          allTours={tours}
+          categories={categories}
+          destinations={destinations}
+          search={search}
+          setSearch={setSearch}
+          loading={loading}
+          onRefresh={refresh}
+          onCreate={() => openCreate("tours")}
+          onEdit={(tour) => openEdit("tours", tour)}
+          onDelete={(tour) => void deleteRecord("tours", tour)}
+        />
+        {editor && (
+          <RecordEditor
+            type={editor.type}
+            form={form}
+            setForm={setForm}
+            categories={categories}
+            destinations={destinations}
+            saving={saving}
+            onClose={() => setEditor(null)}
+            onSubmit={submitForm}
+          />
+        )}
+      </div>
+    );
+  }
+  if (page === "categories") {
+    return (
+      <div className="admin-content admin-category-content">
+        {(error || notice) && (
+          <div className={`admin-toast ${error ? "is-error" : "is-success"}`} role={error ? "alert" : "status"}>
+            <span>{error || notice}</span>
+            <button type="button" onClick={() => { setError(""); setNotice(""); }} aria-label="Đóng thông báo">×</button>
+          </div>
+        )}
+        <CategoryManagementPanel
+          categories={filteredCategories}
+          allCategories={categories}
+          tours={tours}
+          search={search}
+          setSearch={setSearch}
+          loading={loading}
+          onRefresh={refresh}
+          onReload={reloadData}
+        />
+      </div>
+    );
+  }
+  if (page === "destinations") {
+    return (
+      <div className="admin-content admin-destination-page">
+        {(error || notice) && (
+          <div className={`admin-toast ${error ? "is-error" : "is-success"}`} role={error ? "alert" : "status"}>
+            <span>{error || notice}</span>
+            <button type="button" onClick={() => { setError(""); setNotice(""); }} aria-label="Đóng thông báo">×</button>
+          </div>
+        )}
+        <DestinationManagementPanel
+          destinations={filteredDestinations}
+          allDestinations={destinations}
+          tours={tours}
+          search={search}
+          setSearch={setSearch}
+          loading={loading}
+          onRefresh={refresh}
+          onCreate={() => openCreate("destinations")}
+          onEdit={(destination) => openEdit("destinations", destination)}
+          onDelete={(destination) => void deleteRecord("destinations", destination)}
+        />
+        {editor && (
+          <RecordEditor
+            type={editor.type}
+            form={form}
+            setForm={setForm}
+            categories={categories}
+            destinations={destinations}
+            saving={saving}
+            onClose={() => setEditor(null)}
+            onSubmit={submitForm}
+          />
+        )}
+      </div>
+    );
+  }
   return <div className="admin-content"><div className="admin-page-heading"><div><div className="admin-eyebrow">TRAVELTOUR MANAGEMENT</div><h1>{pageInfo.title}</h1><p>{pageInfo.description}</p></div><button className="admin-refresh" type="button" onClick={refresh} aria-label="Tải lại dữ liệu">↻ <span>Làm mới</span></button></div>{(error || notice) && <div className={`admin-toast ${error ? "is-error" : "is-success"}`} role={error ? "alert" : "status"}><span>{error || notice}</span><button type="button" onClick={() => {
         setError("");
         setNotice("");
@@ -313,15 +442,261 @@ function DashboardOverview({
 }) {
   const pending = bookings.filter(booking => booking.status === "PENDING").length;
   const confirmed = bookings.filter(booking => booking.status === "CONFIRMED").length;
-  return <div className="admin-overview"><section className="admin-stat-grid"><StatCard label="TỔNG SỐ TOUR" value={tours.length} icon="◇" tint="blue" /><StatCard label="DANH MỤC" value={categories.length} icon="▤" tint="violet" /><StatCard label="ĐIỂM ĐẾN" value={destinations.length} icon="⌖" tint="orange" /><StatCard label="ĐƠN CHỜ XÁC NHẬN" value={pending} icon="▣" tint="green" /><StatCard label="KHÁCH HÀNG" value={customers.length} icon="♙" tint="blue" /><StatCard label="ĐÁNH GIÁ" value={reviews.length} icon="★" tint="orange" /></section><section className="admin-overview-grid"><div className="admin-table-card"><div className="admin-card-heading"><div><h2>Đơn đặt mới nhất</h2><p>{confirmed} đơn đã xác nhận</p></div><span className="admin-count-chip">{bookings.length} đơn</span></div><div className="admin-table-scroll"><table className="admin-data-table"><thead><tr><th>MÃ ĐƠN</th><th>KHÁCH HÀNG</th><th>TOUR</th><th>TRẠNG THÁI</th></tr></thead><tbody>{bookings.slice(0, 6).map(booking => <tr key={booking.id}><td className="admin-id">{booking.bookingCode || `#${booking.id}`}</td><td><strong className="admin-primary-cell">{booking.customerName}</strong><small>{booking.customerEmail}</small></td><td>{tourById.get(booking.tourId)?.name ?? `Tour #${booking.tourId}`}</td><td><span className={`admin-status status-${booking.status.toLowerCase()}`}>{booking.status}</span></td></tr>)}{!loading && bookings.length === 0 && <tr><td className="admin-empty-row" colSpan={4}>Chưa có đơn đặt tour.</td></tr>}{loading && <tr><td className="admin-empty-row" colSpan={4}>Đang tải dữ liệu...</td></tr>}</tbody></table></div></div><div className="admin-quick-card"><div className="admin-card-heading"><div><h2>Truy cập nhanh</h2><p>Các mục quản trị thường dùng</p></div></div><a href="/admin/tours"><span className="quick-icon tint-blue">◇</span><span><strong>Quản lý tour</strong><small>{tours.length} tour trong hệ thống</small></span><b>→</b></a><a href="/admin/categories"><span className="quick-icon tint-violet">▤</span><span><strong>Danh mục</strong><small>{categories.length} danh mục</small></span><b>→</b></a><a href="/admin/destinations"><span className="quick-icon tint-orange">⌖</span><span><strong>Điểm đến</strong><small>{destinations.length} địa điểm</small></span><b>→</b></a><a href="/admin/bookings"><span className="quick-icon tint-green">▣</span><span><strong>Đơn đặt tour</strong><small>{pending} đơn đang chờ</small></span><b>→</b></a></div></section></div>;
+  const confirmedRevenue = bookings
+    .filter(booking => booking.status === "CONFIRMED")
+    .reduce((total, booking) => total + (Number(booking.totalPrice) || 0), 0);
+  const activeTours = tours.filter(tour => tour.status === "ACTIVE");
+  const [tourActionError, setTourActionError] = useState("");
+  const [deletingTourId, setDeletingTourId] = useState(null);
+  const bookingsPerTour = useMemo(() => {
+    const counts = new Map();
+    bookings.forEach(booking => {
+      if (booking.status === "CANCELLED" || booking.tourId == null) return;
+      const tourId = String(booking.tourId);
+      counts.set(tourId, (counts.get(tourId) || 0) + 1);
+    });
+    return counts;
+  }, [bookings]);
+  const monthlyData = useMemo(() => {
+    const now = new Date();
+    const months = Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(now.getFullYear(), now.getMonth() - 6 + index, 1);
+      return {
+        key: `${date.getFullYear()}-${date.getMonth()}`,
+        label: new Intl.DateTimeFormat("vi-VN", { month: "short" }).format(date),
+        orders: 0,
+        revenue: 0
+      };
+    });
+    const monthIndex = new Map(months.map((month, index) => [month.key, index]));
+
+    bookings.forEach(booking => {
+      const date = new Date(booking.bookingDate || "");
+      if (Number.isNaN(date.getTime())) return;
+      const index = monthIndex.get(`${date.getFullYear()}-${date.getMonth()}`);
+      if (index === undefined) return;
+      if (booking.status !== "CANCELLED") months[index].orders += 1;
+      if (booking.status === "CONFIRMED") {
+        months[index].revenue += Number(booking.totalPrice) || 0;
+      }
+    });
+    return months;
+  }, [bookings]);
+  const recentBookings = [...bookings]
+    .sort((left, right) => {
+      const leftDate = Date.parse(left.bookingDate || "") || Number(left.id) || 0;
+      const rightDate = Date.parse(right.bookingDate || "") || Number(right.id) || 0;
+      return rightDate - leftDate;
+    })
+    .slice(0, 4);
+  const featuredTours = [...activeTours]
+    .sort((left, right) => {
+      const bookingDifference = (bookingsPerTour.get(String(right.id)) || 0) - (bookingsPerTour.get(String(left.id)) || 0);
+      if (bookingDifference) return bookingDifference;
+      const startDateDifference = Date.parse(left.startDate || "") - Date.parse(right.startDate || "");
+      return Number.isNaN(startDateDifference) ? Number(left.id) - Number(right.id) : startDateDifference;
+    })
+    .slice(0, 5);
+  const maxRevenue = Math.max(1, ...monthlyData.map(month => month.revenue));
+  const maxOrders = Math.max(1, ...monthlyData.map(month => month.orders));
+  const chartPoints = key => monthlyData.map((month, index) => {
+    const x = 44 + index * 64;
+    const max = key === "revenue" ? maxRevenue : maxOrders;
+    const y = 182 - month[key] / max * 132;
+    return { x, y };
+  });
+  const smoothPath = points => points.reduce((path, point, index) => {
+    if (index === 0) return `M ${point.x},${point.y.toFixed(1)}`;
+    const previous = points[index - 1];
+    const controlOneX = previous.x + (point.x - previous.x) / 3;
+    const controlTwoX = point.x - (point.x - previous.x) / 3;
+    return `${path} C ${controlOneX},${previous.y.toFixed(1)} ${controlTwoX},${point.y.toFixed(1)} ${point.x},${point.y.toFixed(1)}`;
+  }, "");
+  const revenuePoints = chartPoints("revenue");
+  const orderPoints = chartPoints("orders");
+  const revenuePath = smoothPath(revenuePoints);
+  const orderPath = smoothPath(orderPoints);
+  const revenueAreaPath = `${revenuePath} L ${revenuePoints[revenuePoints.length - 1].x},182 L ${revenuePoints[0].x},182 Z`;
+  const orderAreaPath = `${orderPath} L ${orderPoints[orderPoints.length - 1].x},182 L ${orderPoints[0].x},182 Z`;
+  const compactMoney = value => `${new Intl.NumberFormat("vi-VN", { notation: "compact", maximumFractionDigits: 1 }).format(value)} ₫`;
+
+  async function removeTour(tour) {
+    if (!window.confirm(`Bạn có chắc muốn xóa tour "${tour.name}"?`)) return;
+    setTourActionError("");
+    setDeletingTourId(tour.id);
+    try {
+      await tourService.delete(tour.id);
+      window.location.reload();
+    } catch (cause) {
+      setTourActionError(messageOf(cause));
+      setDeletingTourId(null);
+    }
+  }
+
+  return (
+    <div className="admin-overview">
+      <section className="admin-stat-grid" id="admin-dashboard-stats" aria-label="Thống kê tổng quan">
+        <StatCard label="TỔNG ĐƠN ĐẶT" value={bookings.length.toLocaleString("vi-VN")} note={`${pending} đơn chờ xử lý`} icon="↗" tone="sand" />
+        <StatCard label="TỔNG SỐ TOUR" value={`${tours.length} tour`} note={`${activeTours.length} tour đang mở`} icon="◇" tone="ink" />
+        <StatCard label="DOANH THU XÁC NHẬN" value={compactMoney(confirmedRevenue)} note={`${confirmed} đơn đã xác nhận`} icon="₫" tone="ink" />
+        <StatCard label="ĐIỂM ĐẾN" value={destinations.length.toLocaleString("vi-VN")} note={`${categories.length} danh mục tour`} icon="⌖" tone="ink" />
+      </section>
+
+      <section className="admin-dashboard-grid">
+        <article className="admin-dashboard-panel admin-revenue-panel">
+          <div className="admin-dashboard-panel-heading">
+            <div>
+              <h2>Doanh thu theo tháng</h2>
+              <p>Đơn đã xác nhận trong 7 tháng gần nhất</p>
+            </div>
+            <strong>{money.format(confirmedRevenue)}</strong>
+          </div>
+          <div className="admin-chart-legend">
+            <span><i className="legend-revenue" /> Doanh thu xác nhận</span>
+            <span><i className="legend-orders" /> Đơn đặt (không tính đơn hủy)</span>
+          </div>
+          <div className="admin-chart-wrap">
+            <svg className="admin-revenue-chart" viewBox="0 0 500 230" role="img" aria-label="Biểu đồ doanh thu và số đơn đặt theo tháng">
+              <defs>
+                <linearGradient id="revenue-fill" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stopColor="#e9a62f" stopOpacity=".4" />
+                  <stop offset="100%" stopColor="#e9a62f" stopOpacity=".03" />
+                </linearGradient>
+                <linearGradient id="orders-fill" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stopColor="#378f88" stopOpacity=".22" />
+                  <stop offset="100%" stopColor="#378f88" stopOpacity=".02" />
+                </linearGradient>
+              </defs>
+              {[50, 83, 116, 149, 182].map((y, index) => (
+                <g key={y}>
+                  <line x1="40" x2="450" y1={y} y2={y} className="admin-chart-gridline" />
+                  <text x="4" y={y + 3} className="admin-chart-axis">{compactMoney(maxRevenue * (4 - index) / 4)}</text>
+                  <text x="458" y={y + 3} className="admin-chart-axis">{Math.round(maxOrders * (4 - index) / 4)}</text>
+                </g>
+              ))}
+              <path d={revenueAreaPath} fill="url(#revenue-fill)" />
+              <path d={orderAreaPath} fill="url(#orders-fill)" />
+              <path d={revenuePath} className="admin-chart-revenue-line" />
+              <path d={orderPath} className="admin-chart-orders-line" />
+              {revenuePoints.map((point, index) => (
+                <circle key={`revenue-${index}`} cx={point.x} cy={point.y} r="3" className="admin-chart-revenue-dot">
+                  <title>{monthlyData[index].label}: {money.format(monthlyData[index].revenue)} doanh thu</title>
+                </circle>
+              ))}
+              {orderPoints.map((point, index) => (
+                <circle key={`orders-${index}`} cx={point.x} cy={point.y} r="3" className="admin-chart-orders-dot">
+                  <title>{monthlyData[index].label}: {monthlyData[index].orders} đơn đặt</title>
+                </circle>
+              ))}
+              {monthlyData.map((month, index) => <text key={month.key} x={revenuePoints[index].x} y="216" textAnchor="middle" className="admin-chart-month">{month.label}</text>)}
+            </svg>
+          </div>
+        </article>
+
+        <article className="admin-dashboard-panel admin-recent-panel">
+          <div className="admin-dashboard-panel-heading">
+            <div>
+              <h2>Đơn đặt mới nhất</h2>
+              <p>{bookings.length.toLocaleString("vi-VN")} đơn trong hệ thống</p>
+            </div>
+            <Link to="/admin/bookings" className="admin-dashboard-text-link">Tất cả <span aria-hidden="true">→</span></Link>
+          </div>
+          <div className="admin-recent-bookings">
+            {recentBookings.map(booking => {
+              const customer = booking.customerName || "Khách hàng";
+              const statusLabel = booking.status === "CONFIRMED" ? "Đã xác nhận" : booking.status === "CANCELLED" ? "Đã hủy" : "Chờ xử lý";
+              return (
+                <div className="admin-recent-booking" key={booking.id}>
+                  <span className="admin-customer-avatar" aria-hidden="true">{customer.trim().slice(0, 1).toLocaleUpperCase("vi")}</span>
+                  <div className="admin-recent-customer">
+                    <strong>{customer}</strong>
+                    <small>{tourById.get(booking.tourId)?.name || `Tour #${booking.tourId}`}</small>
+                  </div>
+                  <time>{displayDate(booking.bookingDate || booking.travelDate)}</time>
+                  <strong className="admin-recent-price">{money.format(booking.totalPrice)}</strong>
+                  <span className={`admin-status status-${String(booking.status || "PENDING").toLowerCase()}`}>{statusLabel}</span>
+                </div>
+              );
+            })}
+            {!loading && recentBookings.length === 0 && <div className="admin-dashboard-empty">Chưa có đơn đặt tour.</div>}
+            {loading && <div className="admin-dashboard-empty">Đang tải đơn đặt tour...</div>}
+          </div>
+        </article>
+      </section>
+
+      <section className="admin-dashboard-panel admin-featured-tours">
+        <div className="admin-dashboard-panel-heading">
+          <div>
+            <h2>Danh sách tour nổi bật</h2>
+            <p>{activeTours.length.toLocaleString("vi-VN")} tour đang mở bán · xếp theo lượt đặt</p>
+          </div>
+          <div className="admin-dashboard-table-actions">
+            <span className="admin-dashboard-table-total">{featuredTours.length}/{activeTours.length} tour</span>
+            <span className="admin-icon-button" title="Bộ lọc sẽ hoàn thiện sau" aria-label="Bộ lọc">⌕</span>
+            <button
+              className="admin-icon-button"
+              type="button"
+              title="Tải dữ liệu mới nhất từ backend"
+              aria-label="Đồng bộ lại dữ liệu"
+              onClick={() => window.location.reload()}
+            >↻</button>
+            <Link to="/admin/tours?create=1" className="admin-dashboard-add-button" aria-label="Thêm tour">＋</Link>
+            <Link to="/admin/tours" className="admin-dashboard-text-link">Tất cả →</Link>
+          </div>
+        </div>
+        {tourActionError && <p className="admin-dashboard-action-error" role="alert">{tourActionError}</p>}
+        <div className="admin-table-scroll">
+          <table className="admin-data-table admin-dashboard-tour-table">
+            <thead><tr><th>MÃ TOUR</th><th>TÊN TOUR</th><th>ĐIỂM ĐẾN</th><th>GIÁ</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
+            <tbody>
+              {featuredTours.map(tour => (
+                <tr key={tour.id}>
+                  <td className="admin-id">TR-{String(tour.id).padStart(4, "0")}</td>
+                  <td><strong className="admin-primary-cell">{tour.name}</strong><small>{tour.durationDays} ngày · {displayDate(tour.startDate)} · {bookingsPerTour.get(String(tour.id)) || 0} lượt đặt</small></td>
+                  <td>{tour.destination}</td>
+                  <td className="admin-price">{money.format(tour.price)}</td>
+                  <td><span className="admin-status status-active">Hoạt động</span></td>
+                  <td>
+                    <div className="admin-row-actions admin-dashboard-row-actions">
+                      <Link className="admin-icon-button" to={`/tours/${tour.id}`} aria-label={`Xem tour ${tour.name}`}>◉</Link>
+                      <Link className="admin-icon-button" to={`/admin/tours?edit=${tour.id}`} aria-label={`Sửa tour ${tour.name}`}>✎</Link>
+                      <button
+                        className="admin-icon-button is-danger"
+                        type="button"
+                        aria-label={`Xóa tour ${tour.name}`}
+                        disabled={deletingTourId === tour.id}
+                        onClick={() => void removeTour(tour)}
+                      >×</button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {!loading && featuredTours.length === 0 && <tr><td className="admin-empty-row" colSpan={6}>Chưa có tour đang mở.</td></tr>}
+              {loading && <tr><td className="admin-empty-row" colSpan={6}>Đang tải tour...</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
 }
 function StatCard({
   label,
   value,
+  note,
   icon,
-  tint
+  tone
 }) {
-  return <article className="admin-stat-card"><span className={`admin-stat-icon tint-${tint}`} aria-hidden="true">{icon}</span><div><small>{label}</small><strong>{value.toString().padStart(2, "0")}</strong></div><span className="admin-stat-caption">Đang quản lý</span></article>;
+  return (
+    <article className={`admin-stat-card admin-stat-${tone}`}>
+      <div className="admin-stat-copy">
+        <small>{label}</small>
+        <strong>{value}</strong>
+        <span className="admin-stat-caption">{note}</span>
+      </div>
+      <span className="admin-stat-icon" aria-hidden="true">{icon}</span>
+    </article>
+  );
 }
 function RowActions({
   onEdit,
@@ -357,5 +732,5 @@ function RecordEditor({
                 destinationId: event.target.value,
                 destination: selected?.name ?? current.destination
               }));
-            }}><option value="">Chọn điểm đến (không bắt buộc)</option>{destinations.map(destination => <option value={destination.id} key={destination.id}>{destination.name}, {destination.province}</option>)}</select></label></div><div className="admin-form-row"><label>Danh mục<select value={form.categoryId} onChange={event => update("categoryId", event.target.value)}><option value="">Chọn danh mục</option>{categories.map(category => <option value={category.id} key={category.id}>{category.name}</option>)}</select></label><label>Trạng thái<select value={String(form.status)} onChange={event => update("status", event.target.value)}><option value="ACTIVE">Đang mở</option><option value="INACTIVE">Tạm ẩn</option></select></label></div><label>Mô tả<textarea value={form.description} maxLength={2000} rows={3} onChange={event => update("description", event.target.value)} /></label><div className="admin-form-row admin-form-row-three"><label>Số ngày<input type="number" min="1" value={form.durationDays} onChange={event => update("durationDays", event.target.value)} required /></label><label>Giá (VND)<input type="number" min="0" step="1000" value={form.price} onChange={event => update("price", event.target.value)} required /></label><label>Số ghế<input type="number" min="0" value={form.availableSeats} onChange={event => update("availableSeats", event.target.value)} required /></label></div><div className="admin-form-row"><label>Ngày bắt đầu<input type="date" value={form.startDate} onChange={event => update("startDate", event.target.value)} required /></label><label>Ngày kết thúc<input type="date" min={form.startDate} value={form.endDate} onChange={event => update("endDate", event.target.value)} required /></label></div></_Fragment>}{type === "categories" && <_Fragment><label>Tên danh mục<input value={form.name} maxLength={150} onChange={event => update("name", event.target.value)} required /></label><label>Mô tả<textarea value={form.description} maxLength={2000} rows={4} onChange={event => update("description", event.target.value)} /></label><label className="admin-checkbox-label"><input type="checkbox" checked={Boolean(form.status)} onChange={event => update("status", event.target.checked)} /> Đang hoạt động</label></_Fragment>}{type === "destinations" && <_Fragment><label>Tên điểm đến<input value={form.name} maxLength={150} onChange={event => update("name", event.target.value)} required /></label><div className="admin-form-row"><label>Tỉnh / thành<input value={form.province} maxLength={100} onChange={event => update("province", event.target.value)} /></label><label>Quốc gia<input value={form.country} maxLength={100} onChange={event => update("country", event.target.value)} /></label></div><label>Mô tả<textarea value={form.description} maxLength={2000} rows={4} onChange={event => update("description", event.target.value)} /></label></_Fragment>}<div className="admin-modal-actions"><button className="admin-secondary-button" type="button" onClick={onClose} disabled={saving}>Hủy</button><button className="admin-primary-button" type="submit" disabled={saving}>{saving ? "Đang lưu..." : editing ? "Lưu thay đổi" : "Tạo mới"}</button></div></form></div>;
+            }}><option value="">Chọn điểm đến (không bắt buộc)</option>{destinations.map(destination => <option value={destination.id} key={destination.id}>{destination.name}, {destination.province}</option>)}</select></label></div><div className="admin-form-row"><label>Danh mục<select value={form.categoryId} onChange={event => update("categoryId", event.target.value)}><option value="">Chọn danh mục</option>{categories.map(category => <option value={category.id} key={category.id}>{category.name}</option>)}</select></label><label>Trạng thái<select value={String(form.status)} onChange={event => update("status", event.target.value)}><option value="ACTIVE">Đang mở</option><option value="INACTIVE">Tạm ẩn</option></select></label></div><label>Mô tả<textarea value={form.description} maxLength={2000} rows={3} onChange={event => update("description", event.target.value)} /></label><label>Lịch trình theo ngày<textarea value={form.itinerary} maxLength={10000} rows={6} placeholder="Ngày 1: ..." onChange={event => update("itinerary", event.target.value)} /></label><div className="admin-form-row admin-form-row-three"><label>Số ngày<input type="number" min="1" value={form.durationDays} onChange={event => update("durationDays", event.target.value)} required /></label><label>Giá (VND)<input type="number" min="0" step="1000" value={form.price} onChange={event => update("price", event.target.value)} required /></label><label>Số ghế<input type="number" min="0" value={form.availableSeats} onChange={event => update("availableSeats", event.target.value)} required /></label></div><div className="admin-form-row"><label>Ngày bắt đầu<input type="date" value={form.startDate} onChange={event => update("startDate", event.target.value)} required /></label><label>Ngày kết thúc<input type="date" min={form.startDate} value={form.endDate} onChange={event => update("endDate", event.target.value)} required /></label></div></_Fragment>}{type === "categories" && <_Fragment><label>Tên danh mục<input value={form.name} maxLength={150} onChange={event => update("name", event.target.value)} required /></label><label>Mô tả<textarea value={form.description} maxLength={2000} rows={4} onChange={event => update("description", event.target.value)} /></label><label className="admin-checkbox-label"><input type="checkbox" checked={Boolean(form.status)} onChange={event => update("status", event.target.checked)} /> Đang hoạt động</label></_Fragment>}{type === "destinations" && <_Fragment><label>Tên điểm đến<input value={form.name} maxLength={150} onChange={event => update("name", event.target.value)} required /></label><div className="admin-form-row"><label>Tỉnh / thành<input value={form.province} maxLength={100} onChange={event => update("province", event.target.value)} /></label><label>Quốc gia<input value={form.country} maxLength={100} onChange={event => update("country", event.target.value)} /></label></div><label>Mô tả<textarea value={form.description} maxLength={2000} rows={4} onChange={event => update("description", event.target.value)} /></label></_Fragment>}<div className="admin-modal-actions"><button className="admin-secondary-button" type="button" onClick={onClose} disabled={saving}>Hủy</button><button className="admin-primary-button" type="submit" disabled={saving}>{saving ? "Đang lưu..." : editing ? "Lưu thay đổi" : "Tạo mới"}</button></div></form></div>;
 }

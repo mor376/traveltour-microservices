@@ -19,4 +19,10 @@ export const tourService = {
     deleteDestination: async (id) => {
         await tourApi.delete(`/destinations/${id}`);
     },
+    getImages: async (tourId) => (await tourApi.get(`/tours/${tourId}/images`)).data,
+    createImage: async (tourId, image) => (await tourApi.post(`/tours/${tourId}/images`, image)).data,
+    updateImage: async (id, image) => (await tourApi.put(`/tour-images/${id}`, image)).data,
+    deleteImage: async (id) => {
+        await tourApi.delete(`/tour-images/${id}`);
+    },
 };

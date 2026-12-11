@@ -7,6 +7,7 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 
 import com.traveltour.booking.client.CustomerClient;
 import com.traveltour.booking.client.TourClient;
@@ -16,6 +17,7 @@ import com.traveltour.booking.exception.BookingValidationException;
 import com.traveltour.booking.dto.BookingCreateRequest;
 import com.traveltour.booking.dto.BookingResponse;
 import com.traveltour.booking.dto.BookingUpdateRequest;
+import com.traveltour.booking.dto.CustomerProfileUpdateRequest;
 import com.traveltour.booking.entity.Booking;
 import com.traveltour.booking.entity.BookingDetail;
 import com.traveltour.booking.repository.BookingDetailRepository;
@@ -23,6 +25,7 @@ import com.traveltour.booking.repository.BookingRepository;
 import com.traveltour.booking.client.dto.TourResponse;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -272,6 +275,63 @@ class BookingServiceTest {
 
         verify(tourClient).releaseSeats(7L, 2);
         verify(eventPublisher, never()).publishEvent(any(BookingCreatedMessage.class));
+    }
+
+    @Test
+    void syncCustomersCreatesProfilesAndLinksLegacyBookingsByEmail() {
+        Booking first = existingBooking();
+        first.setId(41L);
+        first.setCustomerId(null);
+        first.setCustomerEmail("an@example.com");
+        first.setCustomerName("Nguyen Van An");
+        first.setCustomerPhone("0901234567");
+        first.setBookingDate(LocalDateTime.of(2026, 12, 1, 10, 0));
+
+        Booking second = existingBooking();
+        second.setId(42L);
+        second.setCustomerId(null);
+        second.setCustomerEmail("AN@example.com");
+        second.setCustomerName("Nguyen Van An");
+        second.setCustomerPhone("0901234567");
+        second.setBookingDate(LocalDateTime.of(2026, 12, 2, 10, 0));
+
+        when(repository.findAll()).thenReturn(List.of(first, second));
+        when(customerClient.upsert("Nguyen Van An", "AN@example.com", "0901234567"))
+                .thenReturn(customerProfile("an@example.com"));
+        when(repository.saveAll(List.of(first, second))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var result = service.syncCustomers();
+
+        assertEquals(1, result.customersSynced());
+        assertEquals(2, result.bookingsLinked());
+        assertEquals(100L, first.getCustomerId());
+        assertEquals(100L, second.getCustomerId());
+        verify(customerClient, times(1)).upsert(any(), any(), any());
+        verify(repository).saveAll(List.of(first, second));
+    }
+
+    @Test
+    void syncCustomerProfileUpdatesAllBookingsForTheCustomer() {
+        Booking first = existingBooking();
+        Booking second = existingBooking();
+        second.setId(43L);
+        second.setCustomerName("Old Name");
+        second.setCustomerEmail("old@example.com");
+        second.setCustomerPhone("0900000000");
+        when(repository.findByCustomerId(100L)).thenReturn(List.of(first, second));
+        when(repository.saveAll(List.of(first, second))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var result = service.syncCustomerProfile(new CustomerProfileUpdateRequest(
+                100L, "Updated Name", "updated@example.com", "0912345678"));
+
+        assertEquals(2, result);
+        assertEquals("Updated Name", first.getCustomerName());
+        assertEquals("updated@example.com", first.getCustomerEmail());
+        assertEquals("0912345678", first.getCustomerPhone());
+        assertEquals("Updated Name", second.getCustomerName());
+        assertEquals("updated@example.com", second.getCustomerEmail());
+        assertEquals("0912345678", second.getCustomerPhone());
+        verify(repository).saveAll(List.of(first, second));
     }
 
     private Booking existingBooking() {

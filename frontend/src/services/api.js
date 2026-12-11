@@ -4,8 +4,15 @@ function createApi(baseURL, fallback) {
         baseURL: baseURL || fallback,
         timeout: 10000,
     });
-    instance.interceptors.response.use((response) => response, (error) => Promise.reject(new Error(getApiErrorMessage(error))));
+    instance.interceptors.response.use((response) => response, (error) => Promise.reject(createApiError(error)));
     return instance;
+}
+function createApiError(error) {
+    const apiError = new Error(getApiErrorMessage(error));
+    if (axios.isAxiosError(error)) {
+        apiError.status = error.response?.status;
+    }
+    return apiError;
 }
 function getApiErrorMessage(error) {
     if (axios.isAxiosError(error)) {

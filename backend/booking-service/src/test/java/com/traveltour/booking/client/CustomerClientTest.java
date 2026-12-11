@@ -83,4 +83,28 @@ class CustomerClientTest {
         assertEquals("Customer not found for the supplied email", exception.getReason());
         server.verify();
     }
+
+    @Test
+    void upsertCreatesOrUpdatesCustomerByEmail() {
+        RestClient.Builder builder = RestClient.builder().baseUrl(BASE_URL);
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo(BASE_URL + "/api/customers/sync"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withSuccess("""
+                        {
+                          "id": 11,
+                          "fullName": "Nguyen Van An",
+                          "email": "an@example.com",
+                          "phone": "0901234567",
+                          "addresses": []
+                        }
+                        """, MediaType.APPLICATION_JSON));
+
+        CustomerProfileResponse customer = new CustomerClient(builder.build())
+                .upsert("Nguyen Van An", "an@example.com", "0901234567");
+
+        assertEquals(11L, customer.id());
+        assertEquals("an@example.com", customer.email());
+        server.verify();
+    }
 }
