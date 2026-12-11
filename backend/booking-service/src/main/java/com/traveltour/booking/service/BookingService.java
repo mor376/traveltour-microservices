@@ -11,6 +11,7 @@ import com.traveltour.booking.messaging.dto.BookingCreatedMessage;
 import com.traveltour.booking.repository.BookingRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
@@ -68,6 +69,8 @@ public class BookingService {
         }
 
         Booking booking = new Booking();
+        booking.setBookingCode("TT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+        booking.setBookingDate(LocalDateTime.now());
         booking.setTourId(request.tourId());
         booking.setCustomerName(request.customerName());
         booking.setCustomerEmail(request.customerEmail());
@@ -109,6 +112,9 @@ public class BookingService {
         booking.setCustomerEmail(request.customerEmail());
         booking.setCustomerPhone(request.customerPhone());
         booking.setTravelDate(request.travelDate());
+        if (request.status() != null && !request.status().isBlank()) {
+            booking.setStatus(request.status());
+        }
         booking.setTotalPrice(tour.price().multiply(BigDecimal.valueOf(booking.getParticipantCount())));
         return BookingResponse.from(repository.save(booking));
     }

@@ -31,7 +31,7 @@ traveltour-microservices/
 - Tên dịch vụ: tour-service
 - Port: 8081
 - Database: MySQL
-- Database name: tour_db
+- Database name: traveltour_tour_db
 
 ### Booking Service
 - Tên dịch vụ: booking-service
@@ -56,7 +56,9 @@ Copy-Item .env.example .env
 
 ## 6. Cơ sở dữ liệu
 - Tour Service sử dụng MySQL.
+- Tour Service sử dụng database `traveltour_tour_db`, gồm các bảng `categories`, `destinations`, `tours` và `tour_images`.
 - Booking Service sử dụng Microsoft SQL Server.
+- Booking Service sử dụng database `traveltour_booking_db`, gồm các bảng `bookings`, `booking_details` và `payments`.
 - Booking Service dùng Windows Authentication; tài khoản Windows đang chạy ứng dụng phải được cấp quyền trên database `traveltour_booking_db` (bao gồm quyền tạo/cập nhật bảng).
 - Lệnh Maven tự tải SQL Server authentication DLL x64 cần thiết. Khi chạy bằng cách khác từ thư mục gốc, JVM cần `-Djava.library.path=backend\booking-service\target\native`.
 - File `.env` không được đưa lên Git. Tạo database `traveltour_booking_db` trong SQL Server trước khi chạy service.

@@ -32,6 +32,17 @@ public class Tour {
     @Column(nullable = false, length = 100)
     private String destination;
 
+    @Column
+    private Long categoryId;
+
+    @Column
+    private Long destinationId;
+
+    @NotBlank
+    @Size(max = 20)
+    @Column(nullable = false, length = 20)
+    private String status = "ACTIVE";
+
     @Size(max = 2000)
     @Column(length = 2000)
     private String description;
@@ -51,12 +62,10 @@ public class Tour {
     @Column(nullable = false)
     private Integer availableSeats;
 
-    @NotNull
-    @Column(nullable = false)
+    @Column(nullable = true)
     private LocalDate startDate;
 
-    @NotNull
-    @Column(nullable = false)
+    @Column(nullable = true)
     private LocalDate endDate;
 
     public Tour() {
@@ -84,6 +93,30 @@ public class Tour {
 
     public void setDestination(String destination) {
         this.destination = destination;
+    }
+
+    public Long getCategoryId() {
+        return categoryId;
+    }
+
+    public void setCategoryId(Long categoryId) {
+        this.categoryId = categoryId;
+    }
+
+    public Long getDestinationId() {
+        return destinationId;
+    }
+
+    public void setDestinationId(Long destinationId) {
+        this.destinationId = destinationId;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
     }
 
     public String getDescription() {

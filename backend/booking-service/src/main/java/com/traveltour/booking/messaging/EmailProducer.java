@@ -17,14 +17,14 @@ public class EmailProducer {
     public void sendMessage(String message) {
         rabbitTemplate.convertAndSend(
                 RabbitMQConfig.STRING_QUEUE,
-                message,
+                (Object) message,
                 RabbitMQConfig.persistentMessage());
     }
 
     public void sendEmail(EmailMessage message) {
         rabbitTemplate.convertAndSend(
                 RabbitMQConfig.EMAIL_QUEUE,
-                message,
+                (Object) message,
                 RabbitMQConfig.persistentMessage());
     }
 }

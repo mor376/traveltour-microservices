@@ -76,12 +76,17 @@ public class TourService {
     private void apply(TourRequest request, Tour tour) {
         tour.setName(request.name());
         tour.setDestination(request.destination());
+        tour.setCategoryId(request.categoryId());
+        tour.setDestinationId(request.destinationId());
         tour.setDescription(request.description());
         tour.setDurationDays(request.durationDays());
         tour.setPrice(request.price());
         tour.setAvailableSeats(request.availableSeats());
         tour.setStartDate(request.startDate());
         tour.setEndDate(request.endDate());
+        tour.setStatus(request.status() == null || request.status().isBlank()
+                ? "ACTIVE"
+                : request.status());
     }
 
     private void validateDateRange(TourRequest request) {

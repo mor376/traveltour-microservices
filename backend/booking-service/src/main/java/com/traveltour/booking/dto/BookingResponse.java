@@ -2,10 +2,13 @@ package com.traveltour.booking.dto;
 
 import com.traveltour.booking.entity.Booking;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.time.LocalDate;
 
 public record BookingResponse(
         Long id,
+        String bookingCode,
+        LocalDateTime bookingDate,
         Long tourId,
         String customerName,
         String customerEmail,
@@ -18,6 +21,8 @@ public record BookingResponse(
     public static BookingResponse from(Booking booking) {
         return new BookingResponse(
                 booking.getId(),
+                booking.getBookingCode(),
+                booking.getBookingDate(),
                 booking.getTourId(),
                 booking.getCustomerName(),
                 booking.getCustomerEmail(),
