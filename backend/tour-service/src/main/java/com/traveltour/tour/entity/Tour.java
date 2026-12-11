@@ -43,6 +43,17 @@ public class Tour {
     @Column(nullable = false, length = 20)
     private String status = "ACTIVE";
 
+    @Column(nullable = false)
+    private Boolean active = true;
+
+    @Column(nullable = false)
+    private Integer capacity = 1;
+
+    @NotBlank
+    @Size(max = 150)
+    @Column(nullable = false, length = 150)
+    private String location = "";
+
     @Size(max = 2000)
     @Column(length = 2000)
     private String description;
@@ -117,6 +128,30 @@ public class Tour {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public Boolean getActive() {
+        return active;
+    }
+
+    public void setActive(Boolean active) {
+        this.active = active;
+    }
+
+    public Integer getCapacity() {
+        return capacity;
+    }
+
+    public void setCapacity(Integer capacity) {
+        this.capacity = capacity;
+    }
+
+    public String getLocation() {
+        return location;
+    }
+
+    public void setLocation(String location) {
+        this.location = location;
     }
 
     public String getDescription() {

@@ -1,5 +1,7 @@
 package com.traveltour.tour.controller;
 
+import com.traveltour.tour.dto.DestinationRequest;
+import com.traveltour.tour.dto.DestinationResponse;
 import com.traveltour.tour.entity.Destination;
 import com.traveltour.tour.exception.ResourceNotFoundException;
 import com.traveltour.tour.repository.DestinationRepository;
@@ -26,29 +28,30 @@ public class DestinationController {
     }
 
     @GetMapping
-    public List<Destination> getAll() {
-        return repository.findAll();
+    public List<DestinationResponse> getAll() {
+        return repository.findAll().stream()
+                .map(DestinationResponse::from)
+                .toList();
     }
 
     @GetMapping("/{id}")
-    public Destination getById(@PathVariable Long id) {
-        return findById(id);
+    public DestinationResponse getById(@PathVariable Long id) {
+        return DestinationResponse.from(findById(id));
     }
 
     @PostMapping
-    public ResponseEntity<Destination> create(@Valid @RequestBody Destination destination) {
-        destination.setId(null);
-        return ResponseEntity.status(HttpStatus.CREATED).body(repository.save(destination));
+    public ResponseEntity<DestinationResponse> create(@Valid @RequestBody DestinationRequest request) {
+        Destination destination = new Destination();
+        apply(request, destination);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(DestinationResponse.from(repository.save(destination)));
     }
 
     @PutMapping("/{id}")
-    public Destination update(@PathVariable Long id, @Valid @RequestBody Destination request) {
+    public DestinationResponse update(@PathVariable Long id, @Valid @RequestBody DestinationRequest request) {
         Destination destination = findById(id);
-        destination.setName(request.getName());
-        destination.setProvince(request.getProvince());
-        destination.setCountry(request.getCountry());
-        destination.setDescription(request.getDescription());
-        return repository.save(destination);
+        apply(request, destination);
+        return DestinationResponse.from(repository.save(destination));
     }
 
     @DeleteMapping("/{id}")
@@ -60,5 +63,12 @@ public class DestinationController {
     private Destination findById(Long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Destination not found: " + id));
+    }
+
+    private void apply(DestinationRequest request, Destination destination) {
+        destination.setName(request.name());
+        destination.setProvince(request.province());
+        destination.setCountry(request.country());
+        destination.setDescription(request.description());
     }
 }

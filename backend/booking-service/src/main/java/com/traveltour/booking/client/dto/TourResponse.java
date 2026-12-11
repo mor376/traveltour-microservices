@@ -12,5 +12,6 @@ public record TourResponse(
         BigDecimal price,
         Integer availableSeats,
         LocalDate startDate,
-        LocalDate endDate) {
+        LocalDate endDate,
+        String status) {
 }

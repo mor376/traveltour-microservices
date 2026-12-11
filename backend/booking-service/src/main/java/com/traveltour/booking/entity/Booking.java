@@ -38,6 +38,10 @@ public class Booking {
     @Column(nullable = false)
     private Long tourId;
 
+    @Positive
+    @Column(name = "customer_id")
+    private Long customerId;
+
     @NotBlank
     @Size(max = 150)
     @Column(nullable = false, length = 150)
@@ -106,6 +110,14 @@ public class Booking {
 
     public void setTourId(Long tourId) {
         this.tourId = tourId;
+    }
+
+    public Long getCustomerId() {
+        return customerId;
+    }
+
+    public void setCustomerId(Long customerId) {
+        this.customerId = customerId;
     }
 
     public String getCustomerName() {

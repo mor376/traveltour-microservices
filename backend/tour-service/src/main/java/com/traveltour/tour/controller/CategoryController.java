@@ -1,5 +1,7 @@
 package com.traveltour.tour.controller;
 
+import com.traveltour.tour.dto.CategoryRequest;
+import com.traveltour.tour.dto.CategoryResponse;
 import com.traveltour.tour.entity.Category;
 import com.traveltour.tour.exception.ResourceNotFoundException;
 import com.traveltour.tour.repository.CategoryRepository;
@@ -26,28 +28,38 @@ public class CategoryController {
     }
 
     @GetMapping
-    public List<Category> getAll() {
-        return repository.findAll();
+    public List<CategoryResponse> getAll() {
+        return repository.findAll().stream()
+                .map(CategoryResponse::from)
+                .toList();
     }
 
     @GetMapping("/{id}")
-    public Category getById(@PathVariable Long id) {
-        return findById(id);
+    public CategoryResponse getById(@PathVariable Long id) {
+        return CategoryResponse.from(findById(id));
     }
 
     @PostMapping
-    public ResponseEntity<Category> create(@Valid @RequestBody Category category) {
-        category.setId(null);
-        return ResponseEntity.status(HttpStatus.CREATED).body(repository.save(category));
+    public ResponseEntity<CategoryResponse> create(@Valid @RequestBody CategoryRequest request) {
+        Category category = new Category();
+        category.setName(request.name());
+        category.setDescription(request.description());
+        if (request.status() != null) {
+            category.setStatus(request.status());
+        }
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(CategoryResponse.from(repository.save(category)));
     }
 
     @PutMapping("/{id}")
-    public Category update(@PathVariable Long id, @Valid @RequestBody Category request) {
+    public CategoryResponse update(@PathVariable Long id, @Valid @RequestBody CategoryRequest request) {
         Category category = findById(id);
-        category.setName(request.getName());
-        category.setDescription(request.getDescription());
-        category.setStatus(request.getStatus());
-        return repository.save(category);
+        category.setName(request.name());
+        category.setDescription(request.description());
+        if (request.status() != null) {
+            category.setStatus(request.status());
+        }
+        return CategoryResponse.from(repository.save(category));
     }
 
     @DeleteMapping("/{id}")

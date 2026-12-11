@@ -1,5 +1,7 @@
 package com.traveltour.tour.controller;
 
+import com.traveltour.tour.dto.TourImageRequest;
+import com.traveltour.tour.dto.TourImageResponse;
 import com.traveltour.tour.entity.TourImage;
 import com.traveltour.tour.exception.ResourceNotFoundException;
 import com.traveltour.tour.repository.TourImageRepository;
@@ -26,23 +28,32 @@ public class TourImageController {
     }
 
     @GetMapping("/tours/{tourId}/images")
-    public List<TourImage> getByTour(@PathVariable Long tourId) {
-        return repository.findByTourId(tourId);
+    public List<TourImageResponse> getByTour(@PathVariable Long tourId) {
+        return repository.findByTourId(tourId).stream()
+                .map(TourImageResponse::from)
+                .toList();
     }
 
     @PostMapping("/tours/{tourId}/images")
-    public ResponseEntity<TourImage> create(@PathVariable Long tourId, @Valid @RequestBody TourImage image) {
-        image.setId(null);
+    public ResponseEntity<TourImageResponse> create(
+            @PathVariable Long tourId,
+            @Valid @RequestBody TourImageRequest request) {
+        TourImage image = new TourImage();
         image.setTourId(tourId);
-        return ResponseEntity.status(HttpStatus.CREATED).body(repository.save(image));
+        image.setImageUrl(request.imageUrl());
+        image.setIsThumbnail(request.isThumbnail() != null && request.isThumbnail());
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(TourImageResponse.from(repository.save(image)));
     }
 
     @PutMapping("/tour-images/{id}")
-    public TourImage update(@PathVariable Long id, @Valid @RequestBody TourImage request) {
+    public TourImageResponse update(@PathVariable Long id, @Valid @RequestBody TourImageRequest request) {
         TourImage image = findById(id);
-        image.setImageUrl(request.getImageUrl());
-        image.setIsThumbnail(request.getIsThumbnail());
-        return repository.save(image);
+        image.setImageUrl(request.imageUrl());
+        if (request.isThumbnail() != null) {
+            image.setIsThumbnail(request.isThumbnail());
+        }
+        return TourImageResponse.from(repository.save(image));
     }
 
     @DeleteMapping("/tour-images/{id}")

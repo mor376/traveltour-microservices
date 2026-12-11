@@ -1,0 +1,1740 @@
+{
+  "info": {
+    "_postman_id": "80d15c23-4ec1-4d07-a7f9-477180926f19",
+    "name": "TravelTour Lab 03 - 4 Microservices",
+    "description": "Retains existing Lab 02 CRUD requests and adds Lab 03 validation, inter-service booking workflow, error cases, and cleanup. Run folders in order. Start RabbitMQ before positive booking tests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "tourBaseUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "bookingBaseUrl",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "customerBaseUrl",
+      "value": "http://localhost:8083"
+    },
+    {
+      "key": "reviewBaseUrl",
+      "value": "http://localhost:8084"
+    },
+    {
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "destinationId",
+      "value": ""
+    },
+    {
+      "key": "tourId",
+      "value": ""
+    },
+    {
+      "key": "tourImageId",
+      "value": ""
+    },
+    {
+      "key": "bookingId",
+      "value": ""
+    },
+    {
+      "key": "bookingDetailId",
+      "value": ""
+    },
+    {
+      "key": "paymentId",
+      "value": ""
+    },
+    {
+      "key": "customerId",
+      "value": ""
+    },
+    {
+      "key": "addressId",
+      "value": ""
+    },
+    {
+      "key": "reviewId",
+      "value": ""
+    },
+    {
+      "key": "reviewImageId",
+      "value": ""
+    },
+    {
+      "key": "tourPrice",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "lab03BookingId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "lab03InactiveTourId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "runTourOutageCase",
+      "value": "false",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Tour Service - 8081",
+      "item": [
+        {
+          "name": "Categories",
+          "item": [
+            {
+              "name": "GET categories",
+              "request": {
+                "method": "GET",
+                "url": "{{tourBaseUrl}}/api/categories"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "POST category",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Lab02 Postman Category\",\n  \"description\": \"Created by the TravelTour Lab 02 collection\",\n  \"status\": true\n}"
+                },
+                "url": "{{tourBaseUrl}}/api/categories"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                      "pm.collectionVariables.set('categoryId', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "GET category by ID",
+              "request": {
+                "method": "GET",
+                "url": "{{tourBaseUrl}}/api/categories/{{categoryId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "PUT category",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Lab02 Postman Category Updated\",\n  \"description\": \"Updated by the TravelTour Lab 02 collection\",\n  \"status\": true\n}"
+                },
+                "url": "{{tourBaseUrl}}/api/categories/{{categoryId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Destinations",
+          "item": [
+            {
+              "name": "GET destinations",
+              "request": {
+                "method": "GET",
+                "url": "{{tourBaseUrl}}/api/destinations"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "POST destination",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Lab02 Postman Destination\",\n  \"province\": \"Lam Dong\",\n  \"country\": \"Vietnam\",\n  \"description\": \"Created by the TravelTour Lab 02 collection\"\n}"
+                },
+                "url": "{{tourBaseUrl}}/api/destinations"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                      "pm.collectionVariables.set('destinationId', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "GET destination by ID",
+              "request": {
+                "method": "GET",
+                "url": "{{tourBaseUrl}}/api/destinations/{{destinationId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "PUT destination",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Lab02 Postman Destination Updated\",\n  \"province\": \"Lam Dong\",\n  \"country\": \"Vietnam\",\n  \"description\": \"Updated by the TravelTour Lab 02 collection\"\n}"
+                },
+                "url": "{{tourBaseUrl}}/api/destinations/{{destinationId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Tours",
+          "item": [
+            {
+              "name": "GET tours",
+              "request": {
+                "method": "GET",
+                "url": "{{tourBaseUrl}}/api/tours"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "POST tour",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Lab02 Postman Tour\",\n  \"destination\": \"Da Lat\",\n  \"categoryId\": {{categoryId}},\n  \"destinationId\": {{destinationId}},\n  \"description\": \"Created by the TravelTour Lab 02 collection\",\n  \"durationDays\": 3,\n  \"price\": 2500000,\n  \"availableSeats\": 20,\n  \"startDate\": \"2027-01-15\",\n  \"endDate\": \"2027-01-20\",\n  \"status\": \"ACTIVE\"\n}"
+                },
+                "url": "{{tourBaseUrl}}/api/tours"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                      "pm.collectionVariables.set('tourId', pm.response.json().id);",
+                      "pm.collectionVariables.set('tourPrice', pm.response.json().price);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "GET tour by ID",
+              "request": {
+                "method": "GET",
+                "url": "{{tourBaseUrl}}/api/tours/{{tourId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "PUT tour",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Lab02 Postman Tour Updated\",\n  \"destination\": \"Da Lat\",\n  \"categoryId\": {{categoryId}},\n  \"destinationId\": {{destinationId}},\n  \"description\": \"Updated by the TravelTour Lab 02 collection\",\n  \"durationDays\": 4,\n  \"price\": 2700000,\n  \"availableSeats\": 20,\n  \"startDate\": \"2027-01-15\",\n  \"endDate\": \"2027-01-20\",\n  \"status\": \"ACTIVE\"\n}"
+                },
+                "url": "{{tourBaseUrl}}/api/tours/{{tourId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                      "pm.collectionVariables.set('tourPrice', pm.response.json().price);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "GET tour images",
+              "request": {
+                "method": "GET",
+                "url": "{{tourBaseUrl}}/api/tours/{{tourId}}/images"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "POST tour image",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"imageUrl\": \"https://example.com/lab02-tour.jpg\",\n  \"isThumbnail\": true\n}"
+                },
+                "url": "{{tourBaseUrl}}/api/tours/{{tourId}}/images"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                      "pm.collectionVariables.set('tourImageId', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "GET tour images after create",
+              "request": {
+                "method": "GET",
+                "url": "{{tourBaseUrl}}/api/tours/{{tourId}}/images"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                      "pm.test('Created image is listed', function () { pm.expect(pm.response.json().some(function (image) { return image.id == pm.collectionVariables.get('tourImageId'); })).to.eql(true); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "PUT tour image",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"imageUrl\": \"https://example.com/lab02-tour-updated.jpg\",\n  \"isThumbnail\": false\n}"
+                },
+                "url": "{{tourBaseUrl}}/api/tour-images/{{tourImageId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "DELETE tour image",
+              "request": {
+                "method": "DELETE",
+                "url": "{{tourBaseUrl}}/api/tour-images/{{tourImageId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Customer Service - 8083",
+      "item": [
+        {
+          "name": "GET customers",
+          "request": {
+            "method": "GET",
+            "url": "{{customerBaseUrl}}/api/customers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Lab02 Postman Customer\",\n  \"email\": \"lab02-customer-{{$timestamp}}@example.com\",\n  \"phone\": \"0901234567\"\n}"
+            },
+            "url": "{{customerBaseUrl}}/api/customers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('customerId', pm.response.json().id);",
+                  "pm.collectionVariables.set('customerEmail', pm.response.json().email);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET customer by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{customerBaseUrl}}/api/customers/{{customerId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT customer",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Lab02 Postman Customer Updated\",\n  \"email\": \"{{customerEmail}}\",\n  \"phone\": \"0907654321\"\n}"
+            },
+            "url": "{{customerBaseUrl}}/api/customers/{{customerId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST customer address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"addressLine\": \"12 Nguyen Hue\",\n  \"city\": \"Ho Chi Minh City\",\n  \"stateProvince\": \"Ho Chi Minh\",\n  \"country\": \"Vietnam\",\n  \"postalCode\": \"700000\",\n  \"defaultAddress\": true\n}"
+            },
+            "url": "{{customerBaseUrl}}/api/customers/{{customerId}}/addresses"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('addressId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET customer addresses",
+          "request": {
+            "method": "GET",
+            "url": "{{customerBaseUrl}}/api/customers/{{customerId}}/addresses"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT customer address",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"addressLine\": \"24 Le Loi\",\n  \"city\": \"Ho Chi Minh City\",\n  \"stateProvince\": \"Ho Chi Minh\",\n  \"country\": \"Vietnam\",\n  \"postalCode\": \"700000\",\n  \"defaultAddress\": true\n}"
+            },
+            "url": "{{customerBaseUrl}}/api/customers/{{customerId}}/addresses/{{addressId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE customer address",
+          "request": {
+            "method": "DELETE",
+            "url": "{{customerBaseUrl}}/api/customers/{{customerId}}/addresses/{{addressId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET customer addresses after update",
+          "request": {
+            "method": "GET",
+            "url": "{{customerBaseUrl}}/api/customers/{{customerId}}/addresses"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Booking Service - 8082",
+      "item": [
+        {
+          "name": "GET bookings",
+          "request": {
+            "method": "GET",
+            "url": "{{bookingBaseUrl}}/api/bookings"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tourId\": {{tourId}},\n  \"customerName\": \"Lab02 Postman Customer\",\n  \"customerEmail\": \"{{customerEmail}}\",\n  \"customerPhone\": \"0901234567\",\n  \"participantCount\": 2,\n  \"travelDate\": \"2027-01-16\"\n}"
+            },
+            "url": "{{bookingBaseUrl}}/api/bookings"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('bookingId', pm.response.json().id);",
+                  "pm.collectionVariables.set('bookingEmail', pm.response.json().customerEmail);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET booking by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{bookingBaseUrl}}/api/bookings/{{bookingId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET bookings by customer email",
+          "request": {
+            "method": "GET",
+            "url": "{{bookingBaseUrl}}/api/bookings?email={{bookingEmail}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Booking appears in email search', function () { pm.expect(pm.response.json().some(function (booking) { return booking.id == pm.collectionVariables.get('bookingId'); })).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT booking (confirm)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Lab02 Postman Customer Updated\",\n  \"customerEmail\": \"{{bookingEmail}}\",\n  \"customerPhone\": \"0907654321\",\n  \"travelDate\": \"2027-01-17\",\n  \"status\": \"CONFIRMED\"\n}"
+            },
+            "url": "{{bookingBaseUrl}}/api/bookings/{{bookingId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST booking detail",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Lab02 Passenger\",\n  \"gender\": \"Other\",\n  \"dateOfBirth\": \"1995-05-10\",\n  \"identityNumber\": \"LAB02-POSTMAN-01\"\n}"
+            },
+            "url": "{{bookingBaseUrl}}/api/bookings/{{bookingId}}/details"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('bookingDetailId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET booking details",
+          "request": {
+            "method": "GET",
+            "url": "{{bookingBaseUrl}}/api/bookings/{{bookingId}}/details"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT booking detail",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Lab02 Passenger Updated\",\n  \"gender\": \"Other\",\n  \"dateOfBirth\": \"1995-05-10\",\n  \"identityNumber\": \"LAB02-POSTMAN-02\"\n}"
+            },
+            "url": "{{bookingBaseUrl}}/api/booking-details/{{bookingDetailId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE booking detail",
+          "request": {
+            "method": "DELETE",
+            "url": "{{bookingBaseUrl}}/api/booking-details/{{bookingDetailId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5000000,\n  \"paymentMethod\": \"BANK_TRANSFER\",\n  \"paymentStatus\": \"PENDING\",\n  \"transactionCode\": \"LAB02-POSTMAN-PAYMENT\"\n}"
+            },
+            "url": "{{bookingBaseUrl}}/api/bookings/{{bookingId}}/payments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('paymentId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET booking payments",
+          "request": {
+            "method": "GET",
+            "url": "{{bookingBaseUrl}}/api/bookings/{{bookingId}}/payments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT payment",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5000000,\n  \"paymentMethod\": \"BANK_TRANSFER\",\n  \"paymentStatus\": \"PAID\",\n  \"transactionCode\": \"LAB02-POSTMAN-PAYMENT-UPDATED\"\n}"
+            },
+            "url": "{{bookingBaseUrl}}/api/payments/{{paymentId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE payment",
+          "request": {
+            "method": "DELETE",
+            "url": "{{bookingBaseUrl}}/api/payments/{{paymentId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE booking",
+          "request": {
+            "method": "DELETE",
+            "url": "{{bookingBaseUrl}}/api/bookings/{{bookingId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Lab 03 - Validation, Errors & Booking Workflow",
+      "description": "Requires the Tour and Customer fixtures created earlier in this collection. Verifies live Tour pricing, Customer reference, DTO response and persisted primary traveler detail. Cleans up fixtures created here.",
+      "item": [
+        {
+          "name": "GET Customer by email (Lab 03)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{customerBaseUrl}}/api/customers?email={{customerEmail}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const customer = pm.response.json();",
+                  "pm.expect(String(customer.id)).to.eql(String(pm.collectionVariables.get('customerId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST inactive Tour fixture (Lab 03)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{tourBaseUrl}}/api/tours"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Lab03 Inactive Tour\",\n  \"destination\": \"Da Lat\",\n  \"categoryId\": {{categoryId}},\n  \"destinationId\": {{destinationId}},\n  \"description\": \"Temporary fixture for the Lab 03 conflict test\",\n  \"durationDays\": 2,\n  \"price\": 1000000,\n  \"availableSeats\": 4,\n  \"startDate\": \"2027-02-01\",\n  \"endDate\": \"2027-02-03\",\n  \"status\": \"INACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('lab03InactiveTourId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST booking with invalid participant count (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingBaseUrl}}/api/bookings"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tourId\": {{tourId}},\n  \"customerName\": \"Lab03 Primary Traveler\",\n  \"customerEmail\": \"{{customerEmail}}\",\n  \"customerPhone\": \"0901234567\",\n  \"participantCount\": 0,\n  \"travelDate\": \"2027-01-16\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "const error = pm.response.json();",
+                  "pm.expect(error.status).to.eql(400);",
+                  "pm.expect(error.message).to.eql('Validation failed');",
+                  "pm.expect(error.errors).to.have.property('participantCount');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST booking with unknown Customer (404)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingBaseUrl}}/api/bookings"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tourId\": {{tourId}},\n  \"customerName\": \"Lab03 Primary Traveler\",\n  \"customerEmail\": \"lab03-missing@example.invalid\",\n  \"customerPhone\": \"0901234567\",\n  \"participantCount\": 2,\n  \"travelDate\": \"2027-01-16\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+                  "pm.expect(pm.response.json().message).to.eql('Customer not found for the supplied email');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST booking with unknown Tour (404)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingBaseUrl}}/api/bookings"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tourId\": 9223372036854775807,\n  \"customerName\": \"Lab03 Primary Traveler\",\n  \"customerEmail\": \"{{customerEmail}}\",\n  \"customerPhone\": \"0901234567\",\n  \"participantCount\": 2,\n  \"travelDate\": \"2027-01-16\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+                  "pm.expect(pm.response.json().status).to.eql(404);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST booking for inactive Tour (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingBaseUrl}}/api/bookings"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tourId\": {{lab03InactiveTourId}},\n  \"customerName\": \"Lab03 Primary Traveler\",\n  \"customerEmail\": \"{{customerEmail}}\",\n  \"customerPhone\": \"0901234567\",\n  \"participantCount\": 2,\n  \"travelDate\": \"2027-01-16\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "pm.expect(pm.response.json().status).to.eql(409);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST valid booking and verify calculated price (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingBaseUrl}}/api/bookings"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tourId\": {{tourId}},\n  \"customerName\": \"Lab03 Primary Traveler\",\n  \"customerEmail\": \"{{customerEmail}}\",\n  \"customerPhone\": \"0901234567\",\n  \"participantCount\": 3,\n  \"travelDate\": \"2027-01-16\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "const booking = pm.response.json();",
+                  "pm.expect(booking.status).to.eql('PENDING');",
+                  "pm.expect(booking.tourId).to.eql(Number(pm.collectionVariables.get('tourId')));",
+                  "pm.expect(String(booking.customerId)).to.eql(String(pm.collectionVariables.get('customerId')));",
+                  "pm.expect(Number(booking.totalPrice)).to.eql(Number(pm.collectionVariables.get('tourPrice')) * booking.participantCount);",
+                  "pm.collectionVariables.set('lab03BookingId', booking.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET created booking DTO (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{bookingBaseUrl}}/api/bookings/{{lab03BookingId}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.expect(String(pm.response.json().id)).to.eql(String(pm.collectionVariables.get('lab03BookingId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET persisted primary traveler detail (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{bookingBaseUrl}}/api/bookings/{{lab03BookingId}}/details"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const details = pm.response.json();",
+                  "pm.expect(details).to.be.an('array').with.lengthOf(1);",
+                  "pm.expect(details[0].fullName).to.eql('Lab03 Primary Traveler');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE Lab 03 booking fixture (204)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{bookingBaseUrl}}/api/bookings/{{lab03BookingId}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE inactive Tour fixture (204)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{tourBaseUrl}}/api/tours/{{lab03InactiveTourId}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Review Service - 8084",
+      "item": [
+        {
+          "name": "GET reviews",
+          "request": {
+            "method": "GET",
+            "url": "{{reviewBaseUrl}}/api/reviews"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST review",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tourId\": {{tourId}},\n  \"customerId\": {{customerId}},\n  \"rating\": 5,\n  \"title\": \"Lab02 Postman Review\",\n  \"comment\": \"Created by the TravelTour Lab 02 collection\"\n}"
+            },
+            "url": "{{reviewBaseUrl}}/api/reviews"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('reviewId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET review by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{reviewBaseUrl}}/api/reviews/{{reviewId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET reviews by tour and customer",
+          "request": {
+            "method": "GET",
+            "url": "{{reviewBaseUrl}}/api/reviews?tourId={{tourId}}&customerId={{customerId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT review",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tourId\": {{tourId}},\n  \"customerId\": {{customerId}},\n  \"rating\": 4,\n  \"title\": \"Lab02 Postman Review Updated\",\n  \"comment\": \"Updated by the TravelTour Lab 02 collection\"\n}"
+            },
+            "url": "{{reviewBaseUrl}}/api/reviews/{{reviewId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST review image",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"imageUrl\": \"https://example.com/lab02-review.jpg\",\n  \"caption\": \"TravelTour Lab 02 evidence\"\n}"
+            },
+            "url": "{{reviewBaseUrl}}/api/reviews/{{reviewId}}/images"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('reviewImageId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET review images",
+          "request": {
+            "method": "GET",
+            "url": "{{reviewBaseUrl}}/api/reviews/{{reviewId}}/images"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT review image",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"imageUrl\": \"https://example.com/lab02-review-updated.jpg\",\n  \"caption\": \"Updated TravelTour Lab 02 evidence\"\n}"
+            },
+            "url": "{{reviewBaseUrl}}/api/reviews/{{reviewId}}/images/{{reviewImageId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE review image",
+          "request": {
+            "method": "DELETE",
+            "url": "{{reviewBaseUrl}}/api/reviews/{{reviewId}}/images/{{reviewImageId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE review",
+          "request": {
+            "method": "DELETE",
+            "url": "{{reviewBaseUrl}}/api/reviews/{{reviewId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Cleanup Tour test data",
+      "item": [
+        {
+          "name": "DELETE tour",
+          "request": {
+            "method": "DELETE",
+            "url": "{{tourBaseUrl}}/api/tours/{{tourId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE category",
+          "request": {
+            "method": "DELETE",
+            "url": "{{tourBaseUrl}}/api/categories/{{categoryId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE destination",
+          "request": {
+            "method": "DELETE",
+            "url": "{{tourBaseUrl}}/api/destinations/{{destinationId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Cleanup Customer test data",
+      "item": [
+        {
+          "name": "DELETE customer",
+          "request": {
+            "method": "DELETE",
+            "url": "{{customerBaseUrl}}/api/customers/{{customerId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "8. Manual only - Tour Service outage (503)",
+      "description": "Skipped by default. Run only this request after creating a Customer, setting runTourOutageCase=true, and stopping Tour Service. Keep Booking Service, Customer Service, and databases running. Restart Tour Service and reset the variable to false afterward.",
+      "item": [
+        {
+          "name": "POST booking while Tour Service is offline (503)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingBaseUrl}}/api/bookings"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tourId\": {{tourId}},\n  \"customerName\": \"Lab03 Primary Traveler\",\n  \"customerEmail\": \"{{customerEmail}}\",\n  \"customerPhone\": \"0901234567\",\n  \"participantCount\": 2,\n  \"travelDate\": \"2027-01-16\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.collectionVariables.get('runTourOutageCase') !== 'true') {",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 503', function () { pm.response.to.have.status(503); });",
+                  "pm.expect(pm.response.json().message).to.eql('A dependent service is unavailable');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import com.traveltour.tour.entity.Tour;
 import com.traveltour.tour.exception.InsufficientSeatsException;
 import com.traveltour.tour.exception.InvalidTourException;
 import com.traveltour.tour.exception.ResourceNotFoundException;
+import com.traveltour.tour.exception.TourUnavailableException;
 import com.traveltour.tour.repository.TourRepository;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -50,8 +51,10 @@ public class TourService {
     public TourResponse reserveSeats(Long id, int participantCount) {
         int updatedRows = repository.reserveSeats(id, participantCount);
         if (updatedRows == 0) {
-            if (!repository.existsById(id)) {
-                throw new ResourceNotFoundException("Tour not found: " + id);
+            Tour tour = repository.findById(id)
+                    .orElseThrow(() -> new ResourceNotFoundException("Tour not found: " + id));
+            if (!"ACTIVE".equalsIgnoreCase(tour.getStatus())) {
+                throw new TourUnavailableException("Tour is not active: " + id);
             }
             throw new InsufficientSeatsException("Not enough available seats for tour: " + id);
         }
@@ -87,6 +90,11 @@ public class TourService {
         tour.setStatus(request.status() == null || request.status().isBlank()
                 ? "ACTIVE"
                 : request.status());
+        tour.setActive("ACTIVE".equalsIgnoreCase(tour.getStatus()));
+        if (tour.getCapacity() == null || tour.getCapacity() < 1) {
+            tour.setCapacity(request.availableSeats());
+        }
+        tour.setLocation(request.destination());
     }
 
     private void validateDateRange(TourRequest request) {

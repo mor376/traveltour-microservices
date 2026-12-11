@@ -1,5 +1,7 @@
 package com.traveltour.booking.controller;
 
+import com.traveltour.booking.dto.BookingDetailRequest;
+import com.traveltour.booking.dto.BookingDetailResponse;
 import com.traveltour.booking.entity.BookingDetail;
 import com.traveltour.booking.repository.BookingDetailRepository;
 import jakarta.validation.Valid;
@@ -26,26 +28,37 @@ public class BookingDetailController {
     }
 
     @GetMapping("/bookings/{bookingId}/details")
-    public List<BookingDetail> getByBooking(@PathVariable Long bookingId) {
-        return repository.findByBookingId(bookingId);
+    public List<BookingDetailResponse> getByBooking(@PathVariable Long bookingId) {
+        return repository.findByBookingId(bookingId).stream()
+                .map(BookingDetailResponse::from)
+                .toList();
     }
 
     @PostMapping("/bookings/{bookingId}/details")
-    public ResponseEntity<BookingDetail> create(@PathVariable Long bookingId,
-                                                 @Valid @RequestBody BookingDetail detail) {
+    public ResponseEntity<BookingDetailResponse> create(
+            @PathVariable Long bookingId,
+            @Valid @RequestBody BookingDetailRequest request) {
+        BookingDetail detail = new BookingDetail();
+        detail.setFullName(request.fullName());
+        detail.setGender(request.gender());
+        detail.setDateOfBirth(request.dateOfBirth());
+        detail.setIdentityNumber(request.identityNumber());
         detail.setId(null);
         detail.setBookingId(bookingId);
-        return ResponseEntity.status(HttpStatus.CREATED).body(repository.save(detail));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(BookingDetailResponse.from(repository.save(detail)));
     }
 
     @PutMapping("/booking-details/{id}")
-    public BookingDetail update(@PathVariable Long id, @Valid @RequestBody BookingDetail request) {
+    public BookingDetailResponse update(
+            @PathVariable Long id,
+            @Valid @RequestBody BookingDetailRequest request) {
         BookingDetail detail = findById(id);
-        detail.setFullName(request.getFullName());
-        detail.setGender(request.getGender());
-        detail.setDateOfBirth(request.getDateOfBirth());
-        detail.setIdentityNumber(request.getIdentityNumber());
-        return repository.save(detail);
+        detail.setFullName(request.fullName());
+        detail.setGender(request.gender());
+        detail.setDateOfBirth(request.dateOfBirth());
+        detail.setIdentityNumber(request.identityNumber());
+        return BookingDetailResponse.from(repository.save(detail));
     }
 
     @DeleteMapping("/booking-details/{id}")

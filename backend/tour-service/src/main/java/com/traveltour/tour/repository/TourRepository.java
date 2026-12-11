@@ -12,7 +12,9 @@ public interface TourRepository extends JpaRepository<Tour, Long> {
     @Query("""
             update Tour tour
             set tour.availableSeats = tour.availableSeats - :participantCount
-            where tour.id = :tourId and tour.availableSeats >= :participantCount
+            where tour.id = :tourId
+              and upper(tour.status) = 'ACTIVE'
+              and tour.availableSeats >= :participantCount
             """)
     int reserveSeats(@Param("tourId") Long tourId, @Param("participantCount") int participantCount);
 

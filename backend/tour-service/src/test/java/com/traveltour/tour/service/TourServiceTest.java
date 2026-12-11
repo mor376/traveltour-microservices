@@ -14,6 +14,7 @@ import com.traveltour.tour.entity.Tour;
 import com.traveltour.tour.exception.InsufficientSeatsException;
 import com.traveltour.tour.exception.InvalidTourException;
 import com.traveltour.tour.exception.ResourceNotFoundException;
+import com.traveltour.tour.exception.TourUnavailableException;
 import com.traveltour.tour.repository.TourRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -97,13 +98,25 @@ class TourServiceTest {
     void reserveSeatsRejectsWhenCapacityIsInsufficient() {
         Tour tour = new Tour();
         tour.setId(7L);
+        tour.setStatus("ACTIVE");
         when(repository.reserveSeats(7L, 2)).thenReturn(0);
-        when(repository.existsById(7L)).thenReturn(true);
+        when(repository.findById(7L)).thenReturn(Optional.of(tour));
 
         InsufficientSeatsException exception = assertThrows(
                 InsufficientSeatsException.class,
                 () -> service.reserveSeats(7L, 2));
 
         assertEquals("Not enough available seats for tour: 7", exception.getMessage());
+    }
+
+    @Test
+    void reserveSeatsRejectsInactiveTours() {
+        Tour tour = new Tour();
+        tour.setId(7L);
+        tour.setStatus("INACTIVE");
+        when(repository.reserveSeats(7L, 2)).thenReturn(0);
+        when(repository.findById(7L)).thenReturn(Optional.of(tour));
+
+        assertThrows(TourUnavailableException.class, () -> service.reserveSeats(7L, 2));
     }
 }

@@ -1,5 +1,7 @@
 package com.traveltour.booking.controller;
 
+import com.traveltour.booking.dto.PaymentRequest;
+import com.traveltour.booking.dto.PaymentResponse;
 import com.traveltour.booking.entity.Payment;
 import com.traveltour.booking.repository.PaymentRepository;
 import jakarta.validation.Valid;
@@ -27,28 +29,37 @@ public class PaymentController {
     }
 
     @GetMapping("/bookings/{bookingId}/payments")
-    public List<Payment> getByBooking(@PathVariable Long bookingId) {
-        return repository.findByBookingId(bookingId);
+    public List<PaymentResponse> getByBooking(@PathVariable Long bookingId) {
+        return repository.findByBookingId(bookingId).stream()
+                .map(PaymentResponse::from)
+                .toList();
     }
 
     @PostMapping("/bookings/{bookingId}/payments")
-    public ResponseEntity<Payment> create(@PathVariable Long bookingId,
-                                          @Valid @RequestBody Payment payment) {
+    public ResponseEntity<PaymentResponse> create(
+            @PathVariable Long bookingId,
+            @Valid @RequestBody PaymentRequest request) {
+        Payment payment = new Payment();
+        payment.setAmount(request.amount());
+        payment.setPaymentMethod(request.paymentMethod());
+        payment.setPaymentStatus(request.paymentStatus());
+        payment.setTransactionCode(request.transactionCode());
         payment.setId(null);
         payment.setBookingId(bookingId);
         applyPaymentTime(payment);
-        return ResponseEntity.status(HttpStatus.CREATED).body(repository.save(payment));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(PaymentResponse.from(repository.save(payment)));
     }
 
     @PutMapping("/payments/{id}")
-    public Payment update(@PathVariable Long id, @Valid @RequestBody Payment request) {
+    public PaymentResponse update(@PathVariable Long id, @Valid @RequestBody PaymentRequest request) {
         Payment payment = findById(id);
-        payment.setAmount(request.getAmount());
-        payment.setPaymentMethod(request.getPaymentMethod());
-        payment.setPaymentStatus(request.getPaymentStatus());
-        payment.setTransactionCode(request.getTransactionCode());
+        payment.setAmount(request.amount());
+        payment.setPaymentMethod(request.paymentMethod());
+        payment.setPaymentStatus(request.paymentStatus());
+        payment.setTransactionCode(request.transactionCode());
         applyPaymentTime(payment);
-        return repository.save(payment);
+        return PaymentResponse.from(repository.save(payment));
     }
 
     @DeleteMapping("/payments/{id}")
