@@ -10,7 +10,9 @@ import static org.mockito.Mockito.when;
 import com.traveltour.tour.entity.TourBookingEvent;
 import com.traveltour.tour.exception.ResourceNotFoundException;
 import com.traveltour.tour.messaging.dto.BookingCreatedMessage;
+import com.traveltour.tour.messaging.dto.BookingCancelledMessage;
 import com.traveltour.tour.repository.TourBookingEventRepository;
+import com.traveltour.tour.repository.TourBookingCancellationRepository;
 import com.traveltour.tour.repository.TourRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -32,12 +34,16 @@ class TourBookingEventServiceTest {
     @Mock
     private TourRepository tourRepository;
 
+    @Mock
+    private TourBookingCancellationRepository cancellationRepository;
+
     @InjectMocks
     private TourBookingEventService service;
 
     @Test
     void recordsBookingEventForAnExistingTour() {
         BookingCreatedMessage message = message();
+        when(eventRepository.existsByEventId(any(UUID.class))).thenReturn(false);
         when(eventRepository.existsByBookingId(42L)).thenReturn(false);
         when(tourRepository.existsById(7L)).thenReturn(true);
 
@@ -52,6 +58,7 @@ class TourBookingEventServiceTest {
 
     @Test
     void ignoresDuplicateBookingEvents() {
+        when(eventRepository.existsByEventId(any(UUID.class))).thenReturn(false);
         when(eventRepository.existsByBookingId(42L)).thenReturn(true);
 
         service.recordBooking(message());
@@ -62,6 +69,7 @@ class TourBookingEventServiceTest {
 
     @Test
     void rejectsBookingEventsForUnknownTours() {
+        when(eventRepository.existsByEventId(any(UUID.class))).thenReturn(false);
         when(eventRepository.existsByBookingId(42L)).thenReturn(false);
         when(tourRepository.existsById(7L)).thenReturn(false);
 
@@ -76,6 +84,24 @@ class TourBookingEventServiceTest {
                 null, null, null, 0, null, null, null);
 
         assertThrows(IllegalArgumentException.class, () -> service.recordBooking(malformed));
+    }
+
+    @Test
+    void recordsCancellationWithoutDuplicatingEvents() {
+        BookingCancelledMessage message = new BookingCancelledMessage(
+                UUID.randomUUID(), 42L, 7L, 2,
+                LocalDate.of(2027, 1, 15), "client@example.com",
+                Instant.parse("2026-12-11T00:00:00Z"));
+        when(cancellationRepository.existsByEventId(any(UUID.class))).thenReturn(false);
+        when(cancellationRepository.existsByBookingId(42L)).thenReturn(false);
+        when(tourRepository.existsById(7L)).thenReturn(true);
+
+        service.recordCancellation(message);
+
+        ArgumentCaptor<com.traveltour.tour.entity.TourBookingCancellation> captor =
+                ArgumentCaptor.forClass(com.traveltour.tour.entity.TourBookingCancellation.class);
+        verify(cancellationRepository).save(captor.capture());
+        assertEquals(42L, captor.getValue().getBookingId());
     }
 
     private BookingCreatedMessage message() {
