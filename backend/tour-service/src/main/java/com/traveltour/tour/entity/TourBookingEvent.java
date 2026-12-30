@@ -45,6 +45,9 @@ public class TourBookingEvent {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "event_type", nullable = false, length = 20)
+    private String eventType;
+
     protected TourBookingEvent() {
     }
 
@@ -63,6 +66,7 @@ public class TourBookingEvent {
         this.travelDate = travelDate;
         this.totalPrice = totalPrice;
         this.createdAt = createdAt;
+        this.eventType = "CREATED";
     }
 
     public Long getId() {
@@ -95,6 +99,10 @@ public class TourBookingEvent {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public String getEventType() {
+        return eventType;
     }
 
 }

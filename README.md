@@ -278,6 +278,19 @@ Invoke-RestMethod -Uri 'http://localhost:8082/api/demo/email' `
 - Payload JSON không hợp lệ đã được kiểm tra tại API boundary: HTTP `400`, số message publish không tăng. Chưa thử gửi trực tiếp payload hỏng vào RabbitMQ Consumer.
 - Bộ test tự động Booking Service trước đó đạt 27/27. Phép đo thủ công synchronous/async và ảnh minh chứng/báo cáo Lab 04 vẫn cần hoàn tất.
 
+### Kết quả runtime Lab 04 đã xác minh
+
+- Cả 4 backend chạy bằng JDK 21: Tour `8081`, Booking `8082`, Customer `8083`, Review `8084`.
+- Synchronous demo: khoảng `6080 ms`.
+- Asynchronous demo: khoảng `1069 ms`.
+- String message đã được gửi và Consumer tiếp nhận thành công.
+- JSON email đã được gửi và Consumer tiếp nhận thành công.
+- Payload JSON thiếu `recipient` trả HTTP `400`.
+- Đã gửi 20 String message đồng thời; toàn bộ request hoàn thành.
+- Dừng Tour Service: queue `tour.booking.created.queue` có `messages=1`, `ready=1`, `consumers=0`.
+- Khởi động lại Tour Service: queue cuối cùng có `consumers=1`, `messages=0`, `ready=0`, `unacked=0`.
+- Booking `28` đã được tạo và event xuất hiện tại `GET /api/tours/2/booking-events`.
+
 ### Bộ kiểm thử Lab 04 có sẵn
 
 - Postman nên chạy các request trong folder `9. Lab 04 - RabbitMQ Demo`.
