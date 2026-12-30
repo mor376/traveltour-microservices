@@ -278,6 +278,13 @@ Invoke-RestMethod -Uri 'http://localhost:8082/api/demo/email' `
 - Payload JSON không hợp lệ đã được kiểm tra tại API boundary: HTTP `400`, số message publish không tăng. Chưa thử gửi trực tiếp payload hỏng vào RabbitMQ Consumer.
 - Bộ test tự động Booking Service trước đó đạt 27/27. Phép đo thủ công synchronous/async và ảnh minh chứng/báo cáo Lab 04 vẫn cần hoàn tất.
 
+### Bộ kiểm thử Lab 04 có sẵn
+
+- Postman nên chạy các request trong folder `9. Lab 04 - RabbitMQ Demo`.
+- Chạy đồng thời 20 request bằng script Postman có trong request `20 requests simultaneously`.
+- Kiểm tra Queue trên RabbitMQ Management trước và sau khi Consumer tạm dừng.
+- Kết quả runtime cần được ghi bằng terminal/ảnh Postman/ảnh RabbitMQ; source code không thay thế bằng chứng runtime.
+
 ## 10. Hoàn thiện Lab 05
 
 ### Mock Authentication

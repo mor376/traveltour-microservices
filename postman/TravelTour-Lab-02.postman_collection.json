@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "80d15c23-4ec1-4d07-a7f9-477180926f19",
-    "name": "TravelTour Lab 03 - 4 Microservices",
-    "description": "Retains existing Lab 02 CRUD requests and adds Lab 03 validation, inter-service booking workflow, error cases, and cleanup. Run folders in order. Start RabbitMQ before positive booking tests.",
+    "name": "TravelTour Lab 03 & Lab 04",
+    "description": "Lab 02/03 CRUD and inter-service booking plus Lab 04 asynchronous demo, RabbitMQ String/JSON and concurrent queue tests.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -1729,6 +1729,219 @@
                 "exec": [
                   "pm.test('HTTP 503', function () { pm.response.to.have.status(503); });",
                   "pm.expect(pm.response.json().message).to.eql('A dependent service is unavailable');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "9. Lab 04 - RabbitMQ Demo",
+      "description": "Demo synchronous/asynchronous, String, JSON, validation and concurrent RabbitMQ requests.",
+      "item": [
+        {
+          "name": "POST synchronous order",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{bookingBaseUrl}}/api/demo/order/synchronous",
+              "host": [
+                "{{bookingBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "order",
+                "synchronous"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST asynchronous order",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{bookingBaseUrl}}/api/demo/order/async",
+              "host": [
+                "{{bookingBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "order",
+                "async"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST RabbitMQ order",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{bookingBaseUrl}}/api/demo/order",
+              "host": [
+                "{{bookingBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "order"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST String message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "Lab04 String test"
+            },
+            "url": {
+              "raw": "{{bookingBaseUrl}}/api/demo/message",
+              "host": [
+                "{{bookingBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "message"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST JSON email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipient\": \"customer@example.com\",\n  \"subject\": \"Lab04 JSON test\",\n  \"body\": \"RabbitMQ JSON payload\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{bookingBaseUrl}}/api/demo/email",
+              "host": [
+                "{{bookingBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "email"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST invalid JSON email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipient\": \"\",\n  \"subject\": \"Lab04 invalid test\",\n  \"body\": \"Must be rejected\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{bookingBaseUrl}}/api/demo/email",
+              "host": [
+                "{{bookingBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "email"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid email returns HTTP 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 requests simultaneously",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "Lab04 concurrent message"
+            },
+            "url": {
+              "raw": "{{bookingBaseUrl}}/api/demo/message",
+              "host": [
+                "{{bookingBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "message"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const url = pm.request.url.toString();",
+                  "for (let i = 1; i <= 20; i++) {",
+                  "  pm.sendRequest({",
+                  "    url: url,",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'text/plain' },",
+                  "    body: 'Lab04 concurrent ' + i",
+                  "  }, function (error, response) {",
+                  "    if (error) console.log(error);",
+                  "    else console.log('Request ' + i + ': ' + response.responseTime + ' ms');",
+                  "  });",
+                  "}"
                 ]
               }
             }
