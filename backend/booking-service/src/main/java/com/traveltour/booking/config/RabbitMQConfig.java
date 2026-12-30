@@ -21,6 +21,8 @@ public class RabbitMQConfig {
     public static final String BOOKING_EXCHANGE = "booking.events";
     public static final String BOOKING_CREATED_QUEUE = "tour.booking.created.queue";
     public static final String BOOKING_CREATED_ROUTING_KEY = "booking.created";
+    public static final String BOOKING_CANCELLED_QUEUE = "tour.booking.cancelled.queue";
+    public static final String BOOKING_CANCELLED_ROUTING_KEY = "booking.cancelled";
 
     public static MessagePostProcessor persistentMessage() {
         return message -> {
@@ -45,6 +47,11 @@ public class RabbitMQConfig {
     }
 
     @Bean
+    Queue bookingCancelledQueue() {
+        return new Queue(BOOKING_CANCELLED_QUEUE, true);
+    }
+
+    @Bean
     DirectExchange bookingEventsExchange() {
         return new DirectExchange(BOOKING_EXCHANGE, true, false);
     }
@@ -54,6 +61,13 @@ public class RabbitMQConfig {
             @Qualifier("bookingCreatedQueue") Queue queue,
             @Qualifier("bookingEventsExchange") DirectExchange exchange) {
         return BindingBuilder.bind(queue).to(exchange).with(BOOKING_CREATED_ROUTING_KEY);
+    }
+
+    @Bean
+    Binding bookingCancelledBinding(
+            @Qualifier("bookingCancelledQueue") Queue queue,
+            @Qualifier("bookingEventsExchange") DirectExchange exchange) {
+        return BindingBuilder.bind(queue).to(exchange).with(BOOKING_CANCELLED_ROUTING_KEY);
     }
 
     @Bean

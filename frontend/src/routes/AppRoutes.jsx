@@ -12,11 +12,21 @@ import HomePage from "../pages/client/HomePage.jsx";
 import MyBookingsPage from "../pages/client/MyBookingsPage.jsx";
 import TourDetailPage from "../pages/client/TourDetailPage.jsx";
 import TourListPage from "../pages/client/TourListPage.jsx";
+import LoginPage from "../pages/shared/LoginPage.jsx";
+import { getCurrentUser } from "../services/authService.js";
+
+function ProtectedAdminRoute({ children }) {
+  const user = getCurrentUser();
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.role !== "Admin") return <Navigate to="/home" replace />;
+  return children;
+}
 
 export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/home" replace />} />
+      <Route path="/login" element={<LoginPage />} />
       <Route element={<ClientLayout />}>
         <Route path="/home" element={<HomePage />} />
         <Route path="/tours" element={<TourListPage />} />
@@ -26,7 +36,7 @@ export default function AppRoutes() {
         <Route path="/bookings" element={<MyBookingsPage />} />
         <Route path="/client" element={<Navigate to="/home" replace />} />
       </Route>
-      <Route element={<AdminLayout />}>
+      <Route element={<ProtectedAdminRoute><AdminLayout /></ProtectedAdminRoute>}>
         <Route path="/admin" element={<DashboardPage />} />
         <Route path="/admin/tours" element={<DashboardPage />} />
         <Route path="/admin/categories" element={<DashboardPage />} />

@@ -8,5 +8,8 @@ public interface TourBookingEventRepository extends JpaRepository<TourBookingEve
 
     boolean existsByBookingId(Long bookingId);
 
+    boolean existsByEventId(java.util.UUID eventId);
+
+
     List<TourBookingEvent> findByTourIdOrderByCreatedAtDesc(Long tourId);
 }

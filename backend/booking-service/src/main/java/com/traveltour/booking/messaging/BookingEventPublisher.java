@@ -2,6 +2,7 @@ package com.traveltour.booking.messaging;
 
 import com.traveltour.booking.config.RabbitMQConfig;
 import com.traveltour.booking.messaging.dto.BookingCreatedMessage;
+import com.traveltour.booking.messaging.dto.BookingCancelledMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -28,5 +29,15 @@ public class BookingEventPublisher {
                 message,
                 RabbitMQConfig.persistentMessage());
         logger.info("Published booking-created event for booking {}", message.bookingId());
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void publishBookingCancelled(BookingCancelledMessage message) {
+        rabbitTemplate.convertAndSend(
+                RabbitMQConfig.BOOKING_EXCHANGE,
+                RabbitMQConfig.BOOKING_CANCELLED_ROUTING_KEY,
+                message,
+                RabbitMQConfig.persistentMessage());
+        logger.info("Published booking-cancelled event for booking {}", message.bookingId());
     }
 }

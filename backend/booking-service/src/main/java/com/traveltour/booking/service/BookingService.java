@@ -13,6 +13,7 @@ import com.traveltour.booking.entity.Booking;
 import com.traveltour.booking.entity.BookingDetail;
 import com.traveltour.booking.exception.BookingValidationException;
 import com.traveltour.booking.messaging.dto.BookingCreatedMessage;
+import com.traveltour.booking.messaging.dto.BookingCancelledMessage;
 import com.traveltour.booking.repository.BookingDetailRepository;
 import com.traveltour.booking.repository.BookingRepository;
 import java.math.BigDecimal;
@@ -216,7 +217,14 @@ public class BookingService {
         booking.setStatus(nextStatus);
         booking.setTotalPrice(tour.price().multiply(BigDecimal.valueOf(booking.getParticipantCount())));
         try {
-            return BookingResponse.from(repository.saveAndFlush(booking));
+            Booking saved = repository.saveAndFlush(booking);
+            if ("CANCELLED".equals(nextStatus) && !"CANCELLED".equals(previousStatus)) {
+                eventPublisher.publishEvent(new BookingCancelledMessage(
+                        UUID.randomUUID(), saved.getId(), saved.getTourId(),
+                        saved.getParticipantCount(), saved.getTravelDate(),
+                        saved.getCustomerEmail(), Instant.now()));
+            }
+            return BookingResponse.from(saved);
         } catch (RuntimeException persistenceFailure) {
             try {
                 if (releasedSeats) {
@@ -240,6 +248,10 @@ public class BookingService {
         try {
             repository.delete(booking);
             repository.flush();
+            eventPublisher.publishEvent(new BookingCancelledMessage(
+                    UUID.randomUUID(), booking.getId(), booking.getTourId(),
+                    booking.getParticipantCount(), booking.getTravelDate(),
+                    booking.getCustomerEmail(), Instant.now()));
         } catch (RuntimeException persistenceFailure) {
             if (releasedSeats) {
                 try {

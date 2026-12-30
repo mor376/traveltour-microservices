@@ -1,7 +1,9 @@
 import { Link, useLocation } from "react-router-dom";
+import { getCurrentUser, logoutMock } from "../services/authService.js";
 
 export default function Header({ variant = "client" }) {
   const location = useLocation();
+  const currentUser = getCurrentUser();
   const isAdmin = location.pathname.startsWith("/admin");
   const isAdminVariant = variant === "admin";
 
@@ -43,6 +45,13 @@ export default function Header({ variant = "client" }) {
         ))}
       </nav>
       <div className="deep-header-actions">
+        {currentUser ? (
+          <button type="button" className="deep-header-icon" onClick={() => logoutMock()} aria-label={`Đăng xuất ${currentUser.fullName}`}>
+            ↪
+          </button>
+        ) : (
+          <Link className="deep-header-icon" to="/login" aria-label="Đăng nhập">◉</Link>
+        )}
         <Link className="deep-header-icon" to="/tours" aria-label="Tìm kiếm tour">⌕</Link>
         <span className="deep-language" aria-label="Ngôn ngữ Tiếng Việt">VI</span>
         <Link className="deep-header-icon" to="/home#reviews" aria-label="Đánh giá khách hàng">♢</Link>

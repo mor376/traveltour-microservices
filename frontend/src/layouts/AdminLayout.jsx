@@ -1,4 +1,6 @@
 import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { getCurrentUser, logoutMock } from "../services/authService.js";
+import { useNavigate } from "react-router-dom";
 
 const navigation = [
   { to: "/admin", label: "Tổng quan", icon: "▦", end: true },
@@ -13,6 +15,8 @@ const navigation = [
 
 export default function AdminLayout() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const currentUser = getCurrentUser();
   const activeSection = [...navigation]
     .filter((item) => item.to === "/admin" ? pathname === item.to : pathname.startsWith(item.to))
     .sort((left, right) => right.to.length - left.to.length)[0];
@@ -88,7 +92,8 @@ export default function AdminLayout() {
           </div>
           <div className="admin-user">
             <span className="admin-user-avatar" aria-hidden="true">TT</span>
-            <span><strong>Quản trị viên</strong><small>TravelTour</small></span>
+            <span><strong>{currentUser?.fullName ?? "Quản trị viên"}</strong><small>TravelTour</small></span>
+            <button type="button" onClick={() => { logoutMock(); navigate("/login", { replace: true }); }}>Đăng xuất</button>
           </div>
         </header>
         <main className="admin-main"><Outlet /></main>

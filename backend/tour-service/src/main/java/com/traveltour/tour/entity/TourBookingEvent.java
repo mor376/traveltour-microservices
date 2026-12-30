@@ -96,4 +96,5 @@ public class TourBookingEvent {
     public Instant getCreatedAt() {
         return createdAt;
     }
+
 }

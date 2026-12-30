@@ -4,6 +4,9 @@
 ## 1. Giới thiệu
 TravelTour Microservices là dự án được xây dựng theo kiến trúc Microservices, gồm bốn dịch vụ độc lập: quản lý tour, đặt tour, khách hàng và đánh giá.
 
+- Sinh viên: Nguyen Tran Ngoc Thuong
+- MSSV: 2124110088
+
 ## 2. Công nghệ sử dụng
 - Java 21
 - Spring Boot
@@ -180,25 +183,132 @@ npm.cmd run dev
 
 ## 9. RabbitMQ và xử lý bất đồng bộ (Lab 04)
 
-Cài Erlang/OTP và RabbitMQ Server trên Windows, bật RabbitMQ Management Plugin và khởi động RabbitMQ trước khi chạy Tour Service và Booking Service. Hai service này kết nối tới `localhost:5672`; trang quản trị là `http://localhost:15672` (tài khoản mặc định `guest`/`guest`).
+Cài Erlang/OTP phiên bản tương thích với RabbitMQ, sau đó cài RabbitMQ Server trên Windows bằng tài khoản quản trị. Nếu RabbitMQ CLI không tìm thấy Erlang, đặt biến môi trường hệ thống `ERLANG_HOME` trỏ tới thư mục cài Erlang (ví dụ `D:\Erlang OTP` trên máy dùng để kiểm thử Lab 04), rồi mở lại terminal. Bật Management Plugin từ RabbitMQ Command Prompt:
 
-- Booking Service minh họa xử lý đồng bộ `POST /api/demo/order/synchronous`, `@Async` tại `POST /api/demo/order/async`, và gửi xác nhận qua RabbitMQ tại `POST /api/demo/order`.
-- `POST /api/demo/message` nhận nội dung String; `POST /api/demo/email` nhận JSON có `recipient`, `subject`, `body`.
-- Khi tạo booking, Booking Service giữ chỗ đồng bộ qua RestClient rồi phát `booking.created` dạng JSON sau khi transaction commit. Tour Service tiêu thụ event, lưu biên nhận idempotent và cho phép kiểm tra tại `GET /api/tours/{tourId}/booking-events`.
-- Queue `booking.email.queue`, `booking.demo.string.queue` và `tour.booking.created.queue` được khai báo durable. Consumer mặc định chạy tuần tự với prefetch 1.
-- Có thể cấu hình host/port/user/password bằng `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD`. Để tạm dừng consumers khi kiểm tra message tồn đọng, chạy service với `RABBITMQ_LISTENER_AUTO_STARTUP=false`; đặt `true` hoặc bỏ biến để bật lại.
+```powershell
+rabbitmq-plugins.bat enable rabbitmq_management
+```
 
-Ví dụ gửi email JSON:
+Khởi động RabbitMQ trước Tour Service và Booking Service. Hai service kết nối tới `localhost:5672`; Management UI ở `http://localhost:15672` (tài khoản mặc định `guest`/`guest`, chỉ dùng trên máy cục bộ).
+
+### Các API minh họa
+
+- Booking Service minh họa xử lý đồng bộ `POST /api/demo/order/synchronous`, xử lý `@Async` tại `POST /api/demo/order/async`, và gửi xác nhận qua RabbitMQ tại `POST /api/demo/order`.
+- `POST /api/demo/message` nhận nội dung String dạng `text/plain`.
+- `POST /api/demo/email` nhận JSON gồm `recipient`, `subject`, `body`.
+- Khi tạo booking, Booking Service giữ chỗ đồng bộ qua RestClient rồi phát event `booking.created` dạng JSON sau khi transaction commit. Tour Service tiêu thụ event, lưu bản ghi idempotent và cung cấp `GET /api/tours/{tourId}/booking-events` để xác minh.
+- Các queue `booking.email.queue`, `booking.demo.string.queue` và `tour.booking.created.queue` là durable. Consumer mặc định chạy tuần tự với prefetch 1.
+- Có thể cấu hình RabbitMQ bằng `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD`.
+
+### Kiểm thử bằng PowerShell
+
+Đảm bảo Booking Service đang chạy ở cổng `8082`. Gọi API bằng `Invoke-RestMethod`; không nhập URL trực tiếp như một lệnh PowerShell.
+
+So sánh synchronous với `@Async`:
+
+```powershell
+Measure-Command {
+  Invoke-RestMethod -Uri 'http://localhost:8082/api/demo/order/synchronous' -Method Post
+}
+
+Measure-Command {
+  Invoke-RestMethod -Uri 'http://localhost:8082/api/demo/order/async' -Method Post
+}
+```
+
+Synchronous mô phỏng khoảng 6 giây xử lý; async thường trả response sau khoảng 1 giây trong khi gửi email tiếp tục ở nền. Đối chiếu log để thấy thread gửi email của synchronous cùng thread request, còn async khác thread.
+
+Gửi String:
+
+```powershell
+Invoke-RestMethod -Uri 'http://localhost:8082/api/demo/message' `
+  -Method Post -ContentType 'text/plain' -Body 'Lab04 String test'
+```
+
+Gửi JSON:
 
 ```json
 {
   "recipient": "customer@example.com",
-  "subject": "TravelTour order confirmation",
-  "body": "Your order has been received."
+  "subject": "Lab04 JSON test",
+  "body": "RabbitMQ JSON payload"
 }
 ```
 
-Sau khi dừng consumers, gửi message qua các endpoint demo; queue durable sẽ giữ message để xử lý khi consumers hoạt động lại.
+Gửi payload JSON bằng PowerShell:
+
+```powershell
+$body = @{
+  recipient = 'customer@example.com'
+  subject = 'Lab04 JSON test'
+  body = 'RabbitMQ JSON payload'
+} | ConvertTo-Json
+
+Invoke-RestMethod -Uri 'http://localhost:8082/api/demo/email' `
+  -Method Post -ContentType 'application/json' -Body $body
+```
+
+Đối với cả hai API, response xác nhận message đã được xếp hàng. Trong Management UI, kiểm tra queue tương ứng, số Consumer và số message; sau khi xử lý thành công, `Ready` và `Unacknowledged` trở về 0.
+
+### Kiểm thử tích hợp RestClient và RabbitMQ
+
+Gửi `POST /api/bookings` với một customer đã tồn tại, tour đang `ACTIVE`, số người còn chỗ và ngày đi nằm trong khoảng ngày của tour. Booking Service gọi Tour Service để giữ chỗ qua RestClient; sau khi booking commit, event được publish qua RabbitMQ. Xác minh booking trong response, event tại `GET /api/tours/{tourId}/booking-events`, log của hai service và queue `tour.booking.created.queue`.
+
+Để kiểm tra queue durable khi Tour Consumer tạm dừng, chạy Tour Service với listener tắt:
+
+```powershell
+cd backend\tour-service
+$env:RABBITMQ_LISTENER_AUTO_STARTUP = 'false'
+.\mvnw.cmd spring-boot:run
+```
+
+Tour Service vẫn phục vụ API giữ chỗ. Tạo một booking khi Consumer đang tắt: queue `tour.booking.created.queue` phải có message chờ. Dừng Tour Service rồi khởi động lại trong terminal mới, không đặt biến trên (mặc định là `true`); Consumer sẽ nhận message và event sẽ xuất hiện trong API tra cứu. Việc tạo booking làm giảm số chỗ của tour.
+
+Payload email thiếu trường bắt buộc phải bị API từ chối với HTTP `400` và không được publish. Kiểm thử tại API boundary:
+
+```powershell
+Invoke-RestMethod -Uri 'http://localhost:8082/api/demo/email' `
+  -Method Post -ContentType 'application/json' `
+  -Body '{"recipient":"","subject":"Invalid test","body":"Must be rejected"}'
+```
+
+### Trạng thái kiểm thử hiện tại
+
+- Đã xác minh RabbitMQ Management UI, gửi/nhận String và JSON, quy trình booking qua RestClient + RabbitMQ, và message được giữ trong queue rồi xử lý sau khi Tour Consumer khởi động lại.
+- Payload JSON không hợp lệ đã được kiểm tra tại API boundary: HTTP `400`, số message publish không tăng. Chưa thử gửi trực tiếp payload hỏng vào RabbitMQ Consumer.
+- Bộ test tự động Booking Service trước đó đạt 27/27. Phép đo thủ công synchronous/async và ảnh minh chứng/báo cáo Lab 04 vẫn cần hoàn tất.
+
+## 10. Hoàn thiện Lab 05
+
+### Mock Authentication
+
+Frontend cung cấp tài khoản giả lập tập trung tại `frontend/src/services/authService.js`:
+
+- `admin / 123456`: quyền `Admin`, truy cập `/admin`.
+- `client / 123456`: quyền `Client`, truy cập trang khách.
+- Trang đăng nhập: `http://localhost:5173/login`.
+
+Mock Authentication chỉ phục vụ phát triển, kiểm thử và demo. Không thay thế cơ chế xác thực thực tế ở Lab tiếp theo.
+
+### Quy trình nghiệp vụ thứ hai
+
+Hủy hoặc cập nhật booking sang trạng thái `CANCELLED` phối hợp hai cơ chế:
+
+1. Booking Service gọi Tour Service qua RestClient để hoàn lại số chỗ.
+2. Sau khi transaction booking commit, Booking Service publish event `booking.cancelled` tới exchange `booking.events`.
+3. Tour Service nhận event qua queue `tour.booking.cancelled.queue`, ghi lại event và dùng event ID/booking ID để tránh xử lý trùng.
+
+Các quy trình đã hoàn thiện kết hợp RestClient và RabbitMQ gồm tạo booking và hủy booking.
+
+### Kiểm tra tự động hiện tại
+
+- Frontend: 29 test pass, production build pass.
+- Booking Service: 27 test pass bằng JDK 21.
+- Customer Service: 5 test pass.
+- Review Service: 3 test pass.
+- Tour Service: 16 test pass, bao gồm consumer tạo/hủy booking và idempotency.
+
+Queue settings, host/port và listener startup có thể cấu hình bằng các thuộc tính trong `application.properties` và những biến môi trường nêu trên.
 
 Kiểm tra frontend và backend:
 
@@ -221,3 +331,24 @@ cd ..\review-service
 ```
 
 Việc khởi động ứng dụng cần database tương ứng đang hoạt động và được cấu hình trong `application.properties`.
+
+## 10. Chuẩn bị Lab 05
+
+Rà soát mã nguồn ngày 2026-12-12:
+
+- Hệ thống có 4 Business Microservices, nằm trong phạm vi Lab 05 (4–6 services): Tour Service `8081`/MySQL `traveltour_tour_db`; Booking Service `8082`/SQL Server `traveltour_booking_db`; Customer Service `8083`/MySQL `traveltour_customer_db`; Review Service `8084`/MySQL `traveltour_review_db`.
+- Backend dùng Java 21, Spring Boot 4.2.0, Maven và Spring Data JPA. Frontend dùng React 19, React Router 7 và Vite 7.
+- Booking Service gọi Customer và Tour qua RestClient. Luồng tạo booking giữ chỗ đồng bộ với Tour Service, sau khi commit phát JSON qua RabbitMQ direct exchange `booking.events`, routing key `booking.created`; Tour Service nhận tại queue durable `tour.booking.created.queue`.
+- Đã kiểm chứng runtime trong Lab 04: trao đổi String và JSON; tạo booking và nhận event tại Tour Service; message được giữ trong queue khi Consumer dừng và xử lý sau khi Consumer chạy lại; payload email thiếu trường bị từ chối HTTP 400.
+- Hiện mới có một quy trình kết hợp RestClient và RabbitMQ được kiểm chứng end-to-end. Lab 05 yêu cầu tối thiểu hai quy trình; cần thiết kế và kiểm thử thêm quy trình thứ hai trước khi đánh dấu hoàn tất.
+- `.env` được ignore và file `.env` của Booking Service không được Git track. Không đưa mật khẩu hoặc giá trị bí mật vào README, tài liệu hay Postman collection.
+- Tài liệu kiến trúc và workbook tự kiểm thử Lab 05 được tạo riêng theo thông tin sinh viên; các ô kiểm thử được để trạng thái chưa kiểm tra cho tới khi có bằng chứng thực tế.
+
+Các hạng mục cần tiếp tục trong Lab 05:
+
+1. Hoàn thiện và đối chiếu sơ đồ kiến trúc cùng dữ liệu trong báo cáo MS_V2.
+2. Tự kiểm thử CRUD, Technical và Business; ghi bằng chứng/kết quả trong workbook.
+3. Xây dựng hoặc hoàn thiện quy trình nghiệp vụ kết hợp thứ hai, sau khi chốt yêu cầu và phạm vi.
+4. Kiểm tra chéo, bổ sung báo cáo/Postman và cập nhật tài liệu đề tài.
+
+Chưa xác nhận đầy đủ ở lần rà soát này: mock authentication, responsive trên nhiều kích thước màn hình, database/schema/seed từng service, tất cả test tự động và kết quả kiểm thử CRUD tổng thể. Không xem các mục này là đạt nếu chưa có kết quả kiểm chứng.

@@ -4,7 +4,9 @@ import com.traveltour.tour.dto.TourBookingEventResponse;
 import com.traveltour.tour.entity.TourBookingEvent;
 import com.traveltour.tour.exception.ResourceNotFoundException;
 import com.traveltour.tour.messaging.dto.BookingCreatedMessage;
+import com.traveltour.tour.messaging.dto.BookingCancelledMessage;
 import com.traveltour.tour.repository.TourBookingEventRepository;
+import com.traveltour.tour.repository.TourBookingCancellationRepository;
 import com.traveltour.tour.repository.TourRepository;
 import java.util.List;
 import org.slf4j.Logger;
@@ -19,12 +21,15 @@ public class TourBookingEventService {
     private static final Logger logger = LoggerFactory.getLogger(TourBookingEventService.class);
 
     private final TourBookingEventRepository eventRepository;
+    private final TourBookingCancellationRepository cancellationRepository;
     private final TourRepository tourRepository;
 
     public TourBookingEventService(
             TourBookingEventRepository eventRepository,
+            TourBookingCancellationRepository cancellationRepository,
             TourRepository tourRepository) {
         this.eventRepository = eventRepository;
+        this.cancellationRepository = cancellationRepository;
         this.tourRepository = tourRepository;
     }
 
@@ -35,7 +40,8 @@ public class TourBookingEventService {
                 || message.createdAt() == null) {
             throw new IllegalArgumentException("Booking-created message is missing required data");
         }
-        if (eventRepository.existsByBookingId(message.bookingId())) {
+        if (eventRepository.existsByEventId(message.eventId())
+                || eventRepository.existsByBookingId(message.bookingId())) {
             logger.info("Booking-created event for booking {} was already processed", message.bookingId());
             return;
         }
@@ -52,6 +58,28 @@ public class TourBookingEventService {
                 message.totalPrice(),
                 message.createdAt()));
         logger.info("Recorded booking {} for tour {}", message.bookingId(), message.tourId());
+    }
+
+    public void recordCancellation(BookingCancelledMessage message) {
+        if (message.bookingId() == null || message.tourId() == null
+                || message.eventId() == null || message.participantCount() < 1
+                || message.travelDate() == null || message.createdAt() == null) {
+            throw new IllegalArgumentException("Booking-cancelled message is missing required data");
+        }
+        if (cancellationRepository.existsByEventId(message.eventId())
+                || cancellationRepository.existsByBookingId(message.bookingId())) {
+            logger.info("Booking-cancelled event for booking {} was already processed", message.bookingId());
+            return;
+        }
+        if (!tourRepository.existsById(message.tourId())) {
+            throw new ResourceNotFoundException("Tour not found for cancellation event: " + message.tourId());
+        }
+
+        cancellationRepository.save(new com.traveltour.tour.entity.TourBookingCancellation(
+                message.eventId(), message.bookingId(), message.tourId(),
+                message.participantCount(), message.travelDate(),
+                message.customerEmail(), message.createdAt()));
+        logger.info("Recorded cancellation for booking {} and tour {}", message.bookingId(), message.tourId());
     }
 
     @Transactional(readOnly = true)
