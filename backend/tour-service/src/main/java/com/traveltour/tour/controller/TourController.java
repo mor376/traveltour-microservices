@@ -6,6 +6,7 @@ import com.traveltour.tour.dto.TourResponse;
 import com.traveltour.tour.service.TourService;
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -22,9 +23,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class TourController {
 
     private final TourService service;
+    private final String port;
 
-    public TourController(TourService service) {
+    public TourController(TourService service, @Value("${server.port:8081}") String port) {
         this.service = service;
+        this.port = port;
+    }
+
+    @GetMapping("/instance")
+    public String getInstance() {
+        return "Tour Service - Port: " + port;
     }
 
     @GetMapping

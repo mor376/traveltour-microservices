@@ -19,7 +19,7 @@ class TourControllerTest {
     void createReturnsFieldErrorsForInvalidRequest() throws Exception {
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
-        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new TourController(mock(TourService.class)))
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new TourController(mock(TourService.class), "8081"))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setValidator(validator)
                 .build();
