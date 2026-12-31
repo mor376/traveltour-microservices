@@ -24,7 +24,8 @@ function getApiErrorMessage(error) {
     }
     return error instanceof Error ? error.message : "The request could not be completed.";
 }
-export const tourApi = createApi(import.meta.env.VITE_TOUR_API_URL, "http://localhost:8081/api");
-export const bookingApi = createApi(import.meta.env.VITE_BOOKING_API_URL, "http://localhost:8082/api");
-export const customerApi = createApi(import.meta.env.VITE_CUSTOMER_API_URL, "http://localhost:8083/api");
-export const reviewApi = createApi(import.meta.env.VITE_REVIEW_API_URL, "http://localhost:8084/api");
+const gatewayUrl = "http://localhost:8080/api";
+export const tourApi = createApi(import.meta.env.VITE_TOUR_API_URL, `${gatewayUrl}/tours`);
+export const bookingApi = createApi(import.meta.env.VITE_BOOKING_API_URL, `${gatewayUrl}/bookings`);
+export const customerApi = createApi(import.meta.env.VITE_CUSTOMER_API_URL, `${gatewayUrl}/customers`);
+export const reviewApi = createApi(import.meta.env.VITE_REVIEW_API_URL, `${gatewayUrl}/reviews`);
