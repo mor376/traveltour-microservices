@@ -70,6 +70,16 @@ cd backend/tour-service
 .\mvnw.cmd spring-boot:run
 ```
 
+### Kết quả runtime Lab 06 đã xác minh
+
+- Eureka Server `8761` hoạt động.
+- Eureka đăng ký: API Gateway, Tour, Booking, Customer và Review.
+- Config Server `8888` đọc cấu hình native từ `config-repo`.
+- API Gateway `8080` gọi thành công Tour, Booking, Customer và Review.
+- `GET /api/tours/message` qua Gateway trả `Welcome to Tour Service`.
+- Hai Tour instance đã chạy tại `8081` và `8085` và cùng đăng ký tên `TOUR-SERVICE`.
+- Dừng `8081` sau khi cache cập nhật, các request chuyển sang `8085`; `8081` có thể khởi động lại và hai instance trở lại.
+
 ### Chạy Booking Service
 ```powershell
 cd backend/booking-service
