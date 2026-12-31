@@ -372,3 +372,67 @@ Các hạng mục cần tiếp tục trong Lab 05:
 4. Kiểm tra chéo, bổ sung báo cáo/Postman và cập nhật tài liệu đề tài.
 
 Chưa xác nhận đầy đủ ở lần rà soát này: mock authentication, responsive trên nhiều kích thước màn hình, database/schema/seed từng service, tất cả test tự động và kết quả kiểm thử CRUD tổng thể. Không xem các mục này là đạt nếu chưa có kết quả kiểm chứng.
+
+## 11. Lab 06 — Service Discovery, Load Balancing, API Gateway và Config Server
+
+### Giai đoạn 1 — Eureka
+
+- `backend/discovery-server` chạy tại `http://localhost:8761`.
+- Eureka server không đăng ký hoặc fetch registry cho chính nó.
+- Tour, Booking, Customer và Review đăng ký với Eureka qua `EUREKA_SERVER_URL`.
+- Spring Cloud version: `2026.0.0`, Java: `21`.
+
+### Giai đoạn 2 — Load Balancing
+
+- Booking Service có Spring Cloud LoadBalancer.
+- RestClient dùng tên service thay cho IP/port cố định:
+  - `http://tour-service`
+  - `http://customer-service`
+- Tour có endpoint `GET /api/tours/instance`.
+- Customer có endpoint `GET /api/customers/instance`.
+- Booking có endpoint demo `GET /api/test/tour` và `GET /api/test/customer`.
+
+### Giai đoạn 3 — API Gateway
+
+- `backend/api-gateway` chạy tại `http://localhost:8080`.
+- Gateway route `/api/tours/**`, `/api/categories/**`, `/api/destinations/**` tới Tour Service.
+- Gateway route `/api/bookings/**`, `/api/demo/**`, `/api/test/**` tới Booking Service.
+- Gateway route `/api/customers/**` tới Customer Service.
+- Gateway route `/api/reviews/**` tới Review Service.
+- Frontend mặc định gọi API qua `http://localhost:8080/api/...`.
+- CORS được cấu hình tập trung tại Gateway.
+
+### Giai đoạn 4 — Config Server
+
+- `backend/config-server` chạy tại `http://localhost:8888`.
+- Config repository: `config-repo/` trong thư mục gốc.
+- Config Server dùng native profile.
+- Config Client được thêm vào Tour, Booking, Customer, Review và API Gateway.
+- Kiểm tra cấu hình bằng:
+  - `http://localhost:8888/tour-service/default`
+  - `http://localhost:8888/booking-service/default`
+  - `http://localhost:8888/customer-service/default`
+  - `http://localhost:8888/review-service/default`
+  - `http://localhost:8888/api-gateway/default`
+- Tour cung cấp `GET /api/tours/message` để xác minh `app.message` từ Config Server.
+
+### Thứ tự khởi động Lab 06
+
+```powershell
+# 1. Database và RabbitMQ
+# 2. Discovery Server: 8761
+cd backend/discovery-server
+mvn.cmd spring-boot:run
+
+# 3. Config Server: 8888
+cd ../config-server
+mvn.cmd spring-boot:run
+
+# 4. Microservices: 8081, 8082, 8083, 8084
+cd ../tour-service
+.\mvnw.cmd spring-boot:run
+
+# 5. API Gateway: 8080
+cd ../api-gateway
+mvn.cmd spring-boot:run
+```
