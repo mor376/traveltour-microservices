@@ -1,0 +1,18 @@
+$kind: http-request
+name: Order Synchronous
+order: 1000
+url: '{{baseUrl}}/api/demo/order/synchronous'
+method: POST
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', function () {
+        pm.response.to.have.status(200);
+      });
+      pm.test('Body text is correct', function () {
+        pm.expect(pm.response.text()).to.eql('Order created and confirmation email sent');
+      });
+      pm.test('Response time is about 6s (5s - 8s)', function () {
+        pm.expect(pm.response.responseTime).to.be.within(5000, 8000);
+      });

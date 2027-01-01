@@ -1,0 +1,18 @@
+$kind: http-request
+name: Order Async
+order: 2000
+url: '{{baseUrl}}/api/demo/order/async'
+method: POST
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', function () {
+        pm.response.to.have.status(200);
+      });
+      pm.test('Body text is correct', function () {
+        pm.expect(pm.response.text()).to.eql('Order created; confirmation email is being sent');
+      });
+      pm.test('Response time is under 3s', function () {
+        pm.expect(pm.response.responseTime).to.be.below(3000);
+      });
